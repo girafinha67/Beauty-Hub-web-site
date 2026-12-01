@@ -262,14 +262,14 @@ html[data-dev="d"] .pf2.nc{display:block;margin-top:0}
 /* ===== Perfil da profissional no PC: o cabeçalho deixa de ser um cartão solto e vira uma faixa na largura toda da tela.
    Só vale em telas largas e só na página da profissional (.wrap.pp); no celular e no "Meu perfil" (.pcc.bh) nada muda. ===== */
 @media (min-width:900px){
-  html:has(.wrap.pp),html:has(.wrap.pf){overflow-x:clip}
-  .wrap.pp>.pcc,.wrap.pf>.pcc.bh{max-width:none;width:100vw;margin:0 0 22px calc(50% - 50vw);background:transparent;border-radius:0;box-shadow:none!important;overflow:visible;animation:none!important;transform:none!important}
-  .wrap.pp>.pcc .pcc-cover,.wrap.pf>.pcc.bh .pcc-cover{aspect-ratio:auto;height:clamp(240px,27vw,400px);border-radius:0 0 36px 36px}
-  .wrap.pp>.pcc .pcc-body,.wrap.pf>.pcc.bh .pcc-body{width:100%;max-width:1000px;margin:0 auto;box-sizing:border-box;padding:0 0 6px}
-  html[data-dev="d"] .wrap.pp>.pcc .pcc-body,html[data-dev="d"] .wrap.pf>.pcc.bh .pcc-body{max-width:1120px}
-  .wrap.pp>.pcc .pcc-av,.wrap.pf>.pcc.bh .pcc-av{width:150px;max-width:none;margin-top:-75px}
-  .wrap.pp>.pcc .pcc-btn,.wrap.pf>.pcc.bh .pcc-btn{margin-top:18px}
-  .wrap.pp>.pcc .pcc-bio,.wrap.pf>.pcc.bh .pcc-bio{max-width:640px}
+  html:has(.wrap.pp),html:has(.wrap.mp){overflow-x:clip}
+  .wrap.pp>.pcc,.wrap.mp>.pcc.bh{max-width:none;width:100vw;margin:0 0 22px calc(50% - 50vw);background:transparent;border-radius:0;box-shadow:none!important;overflow:visible;animation:none!important;transform:none!important}
+  .wrap.pp>.pcc .pcc-cover,.wrap.mp>.pcc.bh .pcc-cover{aspect-ratio:auto;height:clamp(240px,27vw,400px);border-radius:0 0 36px 36px}
+  .wrap.pp>.pcc .pcc-body,.wrap.mp>.pcc.bh .pcc-body{width:100%;max-width:1000px;margin:0 auto;box-sizing:border-box;padding:0 0 6px}
+  html[data-dev="d"] .wrap.pp>.pcc .pcc-body,html[data-dev="d"] .wrap.mp>.pcc.bh .pcc-body{max-width:1120px}
+  .wrap.pp>.pcc .pcc-av,.wrap.mp>.pcc.bh .pcc-av{width:150px;max-width:none;margin-top:-75px}
+  .wrap.pp>.pcc .pcc-btn,.wrap.mp>.pcc.bh .pcc-btn{margin-top:18px}
+  .wrap.pp>.pcc .pcc-bio,.wrap.mp>.pcc.bh .pcc-bio{max-width:640px}
 }
 
 /* ===== Seguidores ===== */
@@ -282,8 +282,12 @@ button.pcc-stat:hover{color:#000}
 
 /* Meu perfil no PC: o título "Meu perfil" sai do topo da página e vai para a barra de cima; o banner sobe para logo abaixo da barra */
 @media (min-width:900px){
-  .wrap.pf>.pcc.bh .ap-bn-a{right:max(20px,calc(50% - 500px));top:20px}
-  .wrap.pf>.pcc.bh .pcc-body{display:grid}
+  .wrap.mp>.pcc.bh .ap-bn-a{right:max(20px,calc(50% - 500px));top:20px}
 }
 .hdr-page{margin-left:4px;padding-left:18px;border-left:1px solid rgba(255,255,255,.32);color:#fff;font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
 @media (max-width:1180px){.hdr-page{display:none}}
+/* título "Meu perfil" na barra: cabe sem encostar no menu (compacta o menu só nesta página) */
+.hdr .wrap:has(.hdr-page){gap:14px}
+.hdr .wrap:has(.hdr-page) .nav button{padding-left:8px;padding-right:8px;letter-spacing:.08em}
+.hdr .wrap:has(.hdr-page) .hdr-page{margin-left:0;padding-left:14px;letter-spacing:.12em;font-size:12px}
+@media (max-width:1279px){.hdr-page{display:none}}

@@ -262,14 +262,14 @@ html[data-dev="d"] .pf2.nc{display:block;margin-top:0}
 /* ===== Perfil da profissional no PC: o cabeçalho deixa de ser um cartão solto e vira uma faixa na largura toda da tela.
    Só vale em telas largas e só na página da profissional (.wrap.pp); no celular e no "Meu perfil" (.pcc.bh) nada muda. ===== */
 @media (min-width:900px){
-  html:has(.wrap.pp){overflow-x:clip}
-  .wrap.pp>.pcc{max-width:none;width:100vw;margin:0 0 22px calc(50% - 50vw);background:transparent;border-radius:0;box-shadow:none!important;overflow:visible;animation:none!important;transform:none!important}
-  .wrap.pp>.pcc .pcc-cover{aspect-ratio:auto;height:clamp(240px,27vw,400px);border-radius:0 0 36px 36px}
-  .wrap.pp>.pcc .pcc-body{width:100%;max-width:1000px;margin:0 auto;box-sizing:border-box;padding:0 0 6px}
-  html[data-dev="d"] .wrap.pp>.pcc .pcc-body{max-width:1120px}
-  .wrap.pp>.pcc .pcc-av{width:150px;max-width:none;margin-top:-75px}
-  .wrap.pp>.pcc .pcc-btn{margin-top:18px}
-  .wrap.pp>.pcc .pcc-bio{max-width:640px}
+  html:has(.wrap.pp),html:has(.wrap.pf){overflow-x:clip}
+  .wrap.pp>.pcc,.wrap.pf>.pcc.bh{max-width:none;width:100vw;margin:0 0 22px calc(50% - 50vw);background:transparent;border-radius:0;box-shadow:none!important;overflow:visible;animation:none!important;transform:none!important}
+  .wrap.pp>.pcc .pcc-cover,.wrap.pf>.pcc.bh .pcc-cover{aspect-ratio:auto;height:clamp(240px,27vw,400px);border-radius:0 0 36px 36px}
+  .wrap.pp>.pcc .pcc-body,.wrap.pf>.pcc.bh .pcc-body{width:100%;max-width:1000px;margin:0 auto;box-sizing:border-box;padding:0 0 6px}
+  html[data-dev="d"] .wrap.pp>.pcc .pcc-body,html[data-dev="d"] .wrap.pf>.pcc.bh .pcc-body{max-width:1120px}
+  .wrap.pp>.pcc .pcc-av,.wrap.pf>.pcc.bh .pcc-av{width:150px;max-width:none;margin-top:-75px}
+  .wrap.pp>.pcc .pcc-btn,.wrap.pf>.pcc.bh .pcc-btn{margin-top:18px}
+  .wrap.pp>.pcc .pcc-bio,.wrap.pf>.pcc.bh .pcc-bio{max-width:640px}
 }
 
 /* ===== Seguidores ===== */
@@ -279,3 +279,11 @@ button.pcc-stat{cursor:pointer}
 button.pcc-stat:hover{color:#000}
 .pcc-stat b{color:#000;font-weight:700;margin-right:3px}
 .pcc-btn:disabled,[data-follow]:disabled{opacity:.6;cursor:progress}
+
+/* Meu perfil no PC: o título "Meu perfil" sai do topo da página e vai para a barra de cima; o banner sobe para logo abaixo da barra */
+@media (min-width:900px){
+  .wrap.pf>.pcc.bh .ap-bn-a{right:max(20px,calc(50% - 500px));top:20px}
+  .wrap.pf>.pcc.bh .pcc-body{display:grid}
+}
+.hdr-page{margin-left:4px;padding-left:18px;border-left:1px solid rgba(255,255,255,.32);color:#fff;font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+@media (max-width:1180px){.hdr-page{display:none}}

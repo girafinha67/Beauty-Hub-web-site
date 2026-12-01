@@ -14,7 +14,7 @@ function deskHeader(route,o={}){
   const cur=NAV_OF[route]||'',a=myAcc()||{},nm=firstName()||'Conta';
   const items=[['perfil','Meu perfil','user'],['agendamentos','Agendamentos','cal'],['mensagens','Mensagens','chat'],['favoritos','Favoritos','heart'],[regRoute(),S.reg?'Meu plano e divulgação':'Criar perfil de divulgação','star']];
   if(isAdmin())items.push(['admin','Painel administrativo','cog']);
-  return `<header class="hdr"><div class="wrap">${brand()}
+  return `<header class="hdr"><div class="wrap">${brand()}${route==='perfil'?'<span class="hdr-page">Meu perfil</span>':''}
    <nav class="nav" id="nav" aria-label="Principal">${NAV.map(([r,l])=>`<button data-go="${r}" ${cur===r?'aria-current="page"':''}>${l}</button>`).join('')}</nav>
    <div class="hdr-r">
     ${bellBtn()}

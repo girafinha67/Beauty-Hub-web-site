@@ -1,6 +1,6 @@
 {
   "name": "beautyhub",
-  "version": "2.10.3",
+  "version": "2.10.4",
   "description": "Beauty Hub — site + backend (Node.js). SQLite por padrão; PostgreSQL opcional via DATABASE_URL.",
   "private": true,
   "main": "server.js",

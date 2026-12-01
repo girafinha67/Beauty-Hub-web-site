@@ -1,11 +1,11 @@
 {
   "name": "beautyhub",
-  "version": "2.9.3",
+  "version": "2.10.0",
   "description": "Beauty Hub — site + backend (Node.js). SQLite por padrão; PostgreSQL opcional via DATABASE_URL.",
   "private": true,
   "main": "server.js",
   "engines": {
-    "node": ">=22.5.0"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node server.js",

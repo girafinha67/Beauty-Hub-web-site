@@ -377,7 +377,7 @@ O login social é real: o navegador vai ao Google/Apple, volta com um código, e
 ## Hospedar na Vercel (v2.10) — estrutura nativa
 
 - `public/` (páginas, CSS, JS, ícones e a página 404) é servido direto pela CDN da Vercel, com os cabeçalhos de segurança definidos em `vercel.json`.
-- `api/[...path].js` é a única função: atende tudo que começa com `/api/` (login, cadastro, agenda...) com as mesmas rotas do servidor tradicional.
+- `api/index.js` é a única função: atende tudo que começa com `/api/` (login, cadastro, agenda...) com as mesmas rotas do servidor tradicional.
 - `vercel.json` também liga a rotina diária (`/api/cron`). Não há reescrita de endereços nem build: o `public/` já vem pronto (se mexer em `web/src/`, rode `python3 web/build.py` antes de enviar).
 - O servidor tradicional (Render/Docker, `server.js`) continua funcionando como antes.
 

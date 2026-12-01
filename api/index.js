@@ -1,5 +1,5 @@
 'use strict';
-/* Função da Vercel para tudo que começa com /api/ (as páginas, CSS, JS e imagens do site saem direto da CDN, pasta public/).
+/* Função da Vercel para tudo que começa com /api/ (vercel.json reescreve /api/* para esta função) (as páginas, CSS, JS e imagens do site saem direto da CDN, pasta public/).
    Reaproveita as mesmas rotas do servidor tradicional (Render/Docker). Na Vercel o site precisa de:
    DATABASE_URL (PostgreSQL), S3_* + MEDIA_BASE_URL (fotos) e, recomendado, REDIS_URL (limite de tentativas e cache entre instâncias). */
 const os = require('node:os'), path = require('node:path');

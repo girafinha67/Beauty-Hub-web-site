@@ -373,3 +373,12 @@ O login social é real: o navegador vai ao Google/Apple, volta com um código, e
 - `OAUTH_STATE_SECRET`: texto longo e fixo (ex.: `openssl rand -hex 32`); com mais de uma instância, o mesmo em todas.
 - Se um provedor não estiver configurado, o botão continua na tela e avisa que ainda não está ativado.
 - Teste: `test/oauth.test.js` usa um provedor simulado e cobre criação de conta, reentrada, vínculo por e-mail, state/cookie/nonce/assinatura adulterados, Apple via POST de outro site e exclusão de conta sem senha.
+
+## Hospedar na Vercel (v2.9.1)
+
+O site foi pensado para servidor sempre ligado (Render/Docker, `render.yaml`). A Vercel só roda funções temporárias, então precisa de:
+- `api/index.js` + `vercel.json` (já incluídos): a Vercel passa a chamar o site como função. Sem eles aparecia `500 FUNCTION_INVOCATION_FAILED`.
+- **`DATABASE_URL` (PostgreSQL, ex.: Supabase "connection pooling"/porta 6543)**. Sem isso os dados ficam em disco temporário e **somem**.
+- **Fotos**: `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` etc. (veja "Imagens no R2"); o disco da Vercel não guarda arquivos. Limite da Vercel: 4,5 MB por envio.
+- Variáveis no painel: `BASE_URL` (endereço público com https), `OAUTH_STATE_SECRET`, `CRON_SECRET` (qualquer texto longo; a rotina diária `/api/cron` usa), e as do Google/Apple/e-mail/Mercado Pago.
+- Se der erro: Vercel → Deployments → Logs → procure `[vercel] falha ao iniciar`.

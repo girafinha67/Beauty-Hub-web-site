@@ -1,0 +1,5 @@
+{
+  "functions": { "api/index.js": { "maxDuration": 60, "includeFiles": "{public,content,migrations}/**" } },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
+  "crons": [{ "path": "/api/cron", "schedule": "0 9 * * *" }]
+}

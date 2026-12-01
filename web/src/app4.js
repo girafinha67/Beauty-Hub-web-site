@@ -39,19 +39,36 @@ async function adminPage(){
 }
 
 /* ===== Roteador ===== */
-const ROUTES=['home','eventos','educacao','campeonatos','lojas','marcas','tecnologia','network','mercado','radar','busca','favoritos','cadastro','meu-perfil','admin','entrar','criar-conta','configurar-perfil','agendamentos','mensagens','perfil','profissional'];
+const ROUTES=['home','eventos','educacao','campeonatos','lojas','marcas','tecnologia','network','mercado','radar','busca','favoritos','cadastro','meu-perfil','admin','entrar','criar-conta','completar-conta','configurar-perfil','agendamentos','mensagens','perfil','profissional'];
 let routeSeq=0;
+/* Tela 404 dentro do app (rotas de #endereço). O servidor tem a sua própria em /404.html para caminhos que não existem. */
+function notFoundPage(){
+  return `<main class="nf" role="main"><div class="nf-card">
+    <div class="nf-mark" aria-hidden="true"><svg viewBox="0 0 356 358"><use href="#hb-mark"/></svg></div>
+    <p class="nf-code">404</p>
+    <h1>Página não encontrada</h1>
+    <p class="nf-txt">O endereço que você abriu não existe ou foi movido. Volte ao início e continue de onde parou.</p>
+    <div class="nf-act"><button class="btn" data-go="${S.acc?'home':'entrar'}">${S.acc?'Ir para o início':'Entrar'}</button>${S.acc?'<button class="btn ghost" data-go="busca">Buscar profissionais</button>':''}</div>
+  </div></main>`;
+}
 async function route(){
   const seq=++routeSeq;
-  let [r,arg]=(location.hash||'#home').slice(1).split('/');if(!ROUTES.includes(r))r='home';if(r==='profissional'&&!/^p\d+$/.test(arg||''))r='home';
+  let [r,arg]=(location.hash||'#home').slice(1).split('/');
+  if(!ROUTES.includes(r)||(r==='profissional'&&!/^p\d+$/.test(arg||''))){ /* endereço que não existe: página 404 própria (antes caía em silêncio na Início) */
+    CUR='404';document.body.classList.remove('appmode');
+    app().innerHTML=notFoundPage();document.title='Página não encontrada | HAS BEAUTY';window.scrollTo(0,0);return;
+  }
   const redir=to=>{r=to;history.replaceState(null,'','#'+to)};
   if(!S.acc&&!AUTH_ROUTES.includes(r))redir('entrar');
-  if(S.acc&&AUTH_ROUTES.includes(r))redir('home');
-  if(S.acc&&needSetup()&&r!=='configurar-perfil'&&!AUTH_ROUTES.includes(r))redir('configurar-perfil');
+  if(S.acc&&AUTH_ROUTES.includes(r))redir(needProfile()?'completar-conta':'home');
+  if(S.acc&&needProfile()&&r!=='completar-conta')redir('completar-conta');   /* entrou por Google/Apple e ainda falta telefone e CPF/CNPJ */
+  if(S.acc&&!needProfile()&&r==='completar-conta')redir('home');
+  if(S.acc&&needSetup()&&r!=='configurar-perfil'&&!AUTHY.includes(r))redir('configurar-perfil');
   if(r==='admin'&&!isAdmin())redir('home');
   if(r!=='mensagens')MSG.cur=null;
-  CUR=r;document.body.classList.toggle('appmode',!AUTH_ROUTES.includes(r));
-  if(AUTH_ROUTES.includes(r)){authPage(r);document.title=(r==='entrar'?'Entrar':'Criar conta')+' | Beauty Hub';return}
+  CUR=r;document.body.classList.toggle('appmode',!AUTHY.includes(r));
+  if(r==='completar-conta'){completePage(true);document.title='Complete seu cadastro | HAS BEAUTY';window.scrollTo(0,0);return}
+  if(AUTH_ROUTES.includes(r)){authPage(r);document.title=(r==='entrar'?'Entrar':'Criar conta')+' | HAS BEAUTY';return}
   const pages={home:homePage,mercado:mercadoPage,network:netPage,radar:radarPage,busca:searchPage,favoritos:favPage,cadastro:signupPage,'meu-perfil':meuPerfil,admin:adminPage,'configurar-perfil':()=>setupPage(),agendamentos:agendaPage,mensagens:msgPage,perfil:perfilPage,profissional:()=>proPage(arg)};
   try{await (MODS[r]?modPage(r):pages[r]())}
   catch(e){
@@ -59,8 +76,8 @@ async function route(){
     app().innerHTML=header(r)+`<main class="wrap"><div class="empty-state mt40"><p>${esc(e.status!==undefined?(e.message||'Não foi possível carregar.'):'Não foi possível abrir esta página agora. Toque em tentar de novo.')}</p><button class="btn" data-retry>Tentar de novo</button></div></main>`+footer();
   }
   if(seq!==routeSeq)return;
-  const t={home:'Beauty Hub',cadastro:'Cadastro | Beauty Hub','meu-perfil':'Meu perfil | Beauty Hub',admin:'Admin | Beauty Hub',busca:'Busca | Beauty Hub',favoritos:'Favoritos | Beauty Hub',mercado:'Mercado | Beauty Hub',network:'Network | Beauty Hub',radar:'Radar | Beauty Hub','configurar-perfil':(needSetup()?'Complete seu cadastro':'Editar perfil')+' | Beauty Hub',agendamentos:'Agendamentos | Beauty Hub',mensagens:'Mensagens | Beauty Hub',perfil:'Meu perfil | Beauty Hub',profissional:'Perfil | Beauty Hub'};
-  document.title=t[r]||(MOD_NAME[r]+' | Beauty Hub');
+  const t={home:'HAS BEAUTY',cadastro:'Cadastro | HAS BEAUTY','meu-perfil':'Meu perfil | HAS BEAUTY',admin:'Admin | HAS BEAUTY',busca:'Busca | HAS BEAUTY',favoritos:'Favoritos | HAS BEAUTY',mercado:'Mercado | HAS BEAUTY',network:'Network | HAS BEAUTY',radar:'Radar | HAS BEAUTY','configurar-perfil':(needSetup()?'Complete seu cadastro':'Editar perfil')+' | HAS BEAUTY',agendamentos:'Agendamentos | HAS BEAUTY',mensagens:'Mensagens | HAS BEAUTY',perfil:'Meu perfil | HAS BEAUTY',profissional:'Perfil | HAS BEAUTY'};
+  document.title=t[r]||(MOD_NAME[r]+' | HAS BEAUTY');
   window.scrollTo(0,0);
 }
 function go(r){if(location.hash==='#'+r)route();else location.hash=r}
@@ -121,7 +138,7 @@ document.addEventListener('click',e=>{
   if(el=t.closest('[data-ptab]')){PT=el.dataset.ptab;meuPerfil();return}
   if(el=t.closest('[data-delphoto]')){act(async()=>{await DEL('/api/me/gallery/'+el.dataset.delphoto);await loadMe();toast('Foto removida');meuPerfil()});return}
   if(t.closest('[data-delete-profile]')){const b=t.closest('[data-delete-profile]');if(b.dataset.sure){act(async()=>{await POST('/api/registration/delete');await loadMe();D=newDraft();toast('Cadastro excluído');meuPerfil()})}else{b.dataset.sure='1';b.textContent='Toque de novo para confirmar a exclusão'}return}
-  if(t.closest('[data-delaccount]')){openSheet(`${closeBtn}<div class="body"><h2>Excluir minha conta</h2><p style="margin:0;color:var(--muted)">Isso apaga seus dados, agendamentos, mensagens e anúncios, e não pode ser desfeito. Confirme com a sua senha.</p><form class="form" id="delete-form" novalidate><div class="f"><label for="dl-s">Senha</label><input id="dl-s" type="password" autocomplete="current-password"></div><div class="err" id="dl-err" role="alert" style="color:var(--bad);font-size:13px"></div><button class="btn" type="submit">Excluir definitivamente</button></form></div>`);return}
+  if(t.closest('[data-delaccount]')){openSheet(`${closeBtn}<div class="body"><h2>Excluir minha conta</h2><p style="margin:0;color:var(--muted)">Isso apaga seus dados, agendamentos, mensagens e anúncios, e não pode ser desfeito. ${S.acc&&S.acc.hasPassword===false?'Confirme digitando o e-mail da sua conta.':'Confirme com a sua senha.'}</p><form class="form" id="delete-form" novalidate><div class="f"><label for="dl-s">${S.acc&&S.acc.hasPassword===false?'E-mail da conta':'Senha'}</label><input id="dl-s" type="${S.acc&&S.acc.hasPassword===false?'email':'password'}" autocomplete="${S.acc&&S.acc.hasPassword===false?'email':'current-password'}" autocapitalize="none" spellcheck="false"></div><div class="err" id="dl-err" role="alert" style="color:var(--bad);font-size:13px"></div><button class="btn" type="submit">Excluir definitivamente</button></form></div>`);return}
   /* admin */
   if(el=t.closest('[data-atab]')){A.tab=el.dataset.atab;adminPage();return}
   if(el=t.closest('[data-areg]')){A.reg=el.dataset.areg;adminPage();return}
@@ -148,12 +165,8 @@ document.addEventListener('change',e=>{
     return;
   }
   if(t.type==='file'&&d.galadd!==undefined){
-    const f=t.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast('Escolha uma imagem');return}
-    const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
-      const sc=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      c.toBlob(b=>act(async()=>{await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()}),'image/jpeg',.85)};
-      im.onerror=()=>toast('Não consegui abrir essa imagem');im.src=r.result};r.readAsDataURL(f);t.value='';
+    const f=t.files[0];if(!f)return;t.value='';
+    act(async()=>{const b=await prepImage(f,{max:1600});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
   }
 });
 document.addEventListener('submit',e=>{
@@ -166,7 +179,7 @@ document.addEventListener('submit',e=>{
   if(f.id==='thread-form'){const q=$('#nt-q').value.trim();act(async()=>{try{const r=await POST('/api/threads',{q,tag:$('#nt-tag').value});closeSheet();toast('Pergunta publicada');netPage()}catch(er){$('#nt-err').textContent=er.message}});return}
   if(f.id==='group-form'){const n=$('#ng-n').value.trim();act(async()=>{try{await POST('/api/groups',{name:n});closeSheet();toast('Grupo criado');netPage();await loadMe()}catch(er){$('#ng-err').textContent=er.message}});return}
   if(f.id==='msg-form'){const ta=$('#msg-t'),v=ta.value.trim();if(!v)return;ta.value='';act(async()=>{await POST(`/api/conversations/${MSG.cur}/messages`,{body:v});await pollThread()});return}
-  if(f.id==='delete-form'){const pw=$('#dl-s').value;act(async()=>{try{await POST('/api/me/delete',{senha:pw});closeSheet();S.acc=null;S.setup=null;S.reg=null;stopPolling();toast('Conta excluída');go('entrar')}catch(er){$('#dl-err').textContent=er.message}});return}
+  if(f.id==='delete-form'){const pw=$('#dl-s').value;act(async()=>{try{await POST('/api/me/delete',S.acc&&S.acc.hasPassword===false?{confirmEmail:pw}:{senha:pw});closeSheet();S.acc=null;S.setup=null;S.reg=null;stopPolling();toast('Conta excluída');go('entrar')}catch(er){$('#dl-err').textContent=er.message}});return}
   if(f.id==='listing-form'){
     const mod=f.dataset.mod,F=FORMS[mod],g=k=>{const x=$('#lf-'+k);return x?x.value.trim():''};
     const body={mod,title:g('title'),desc:g('desc'),cat:g('cat'),cidade:g('cidade'),uf:g('uf'),date:g('date'),end:g('end'),tags:g('tags')};
@@ -178,7 +191,7 @@ addEventListener('hashchange',route);
 /* Trocou de celular para computador (ou o contrário): refaz a página no layout certo, sem perder o que foi digitado. */
 MQ.addEventListener('change',()=>{
   setDev();
-  if(AUTH_ROUTES.includes(CUR))return;
+  if(AUTHY.includes(CUR))return;
   const y=scrollY;
   if(CUR==='configurar-perfil'&&P)setupPage(true);else route();
   scrollTo(0,y);
@@ -189,7 +202,8 @@ async function boot(){
   const qs=new URLSearchParams(location.search);let resetToken=null,payId=null;
   if(qs.get('reset'))resetToken=qs.get('reset');
   if(qs.get('checkout')==='return')payId=qs.get('payment_id')||qs.get('collection_id');
-  if(qs.has('reset')||qs.has('checkout'))history.replaceState(null,'',location.pathname+location.hash);
+  if(qs.get('oauth_error'))AU.flash=OAUTH_MSG[qs.get('oauth_error')]||OAUTH_MSG.falhou;
+  if(qs.has('reset')||qs.has('checkout')||qs.has('oauth_error'))history.replaceState(null,'',location.pathname+location.hash);
   try{await loadMe()}catch(e){app().innerHTML=`<main class="wrap"><div class="empty-state mt40"><p>${esc(e.message)}</p><button class="btn" data-reload>Tentar de novo</button></div></main>`;return}
   if(S.acc){startPolling();if(payId&&S.reg)await act(async()=>{const r=await POST('/api/payments/confirm',{payment_id:payId});S.reg=r.reg;toast(r.reg.payOk?'Pagamento confirmado!':'Pagamento em processamento. Avisaremos quando for confirmado.')})}
   await route();

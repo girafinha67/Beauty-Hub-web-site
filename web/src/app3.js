@@ -1,14 +1,24 @@
 /* ===== Janelas, avisos e detalhes ===== */
 let lastFocus=null,CUR='home';
+let ovT=0,toastT=0;
 function openSheet(html){
-  const o=$('#ov');lastFocus=document.activeElement;
+  clearTimeout(ovT);
+  const o=$('#ov');if(o.hidden)lastFocus=document.activeElement;
+  o.classList.remove('leaving');
   o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Detalhes" tabindex="-1">${html}</div>`;
   o.hidden=false;$('.sheet',o).focus();
 }
-function closeSheet(){const o=$('#ov');o.hidden=true;o.innerHTML='';if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}}
+/* fecha com animação de saída (vidro desliza e some); sem movimento para quem pediu menos animação */
+function closeSheet(){
+  const o=$('#ov');if(o.hidden||o.classList.contains('leaving'))return;
+  const done=()=>{o.classList.remove('leaving');o.hidden=true;o.innerHTML='';if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}};
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){done();return}
+  o.classList.add('leaving');clearTimeout(ovT);ovT=setTimeout(done,260);
+}
 function toast(msg){
-  const b=$('#toast');b.innerHTML=`<div class="toast">${esc(msg)}</div>`;
-  clearTimeout(toast.t);toast.t=setTimeout(()=>{b.innerHTML=''},2800);
+  const b=$('#toast');clearTimeout(toast.t);clearTimeout(toastT);
+  b.innerHTML=`<div class="toast">${esc(msg)}</div>`;
+  toast.t=setTimeout(()=>{const t=$('.toast',b);if(!t)return;t.classList.add('leaving');toastT=setTimeout(()=>{b.innerHTML=''},320)},2800);
 }
 const closeBtn=`<button class="x" data-close aria-label="Fechar">${ic('close')}</button>`;
 function favBtn(id){const f=S.favs.includes(id);return `<button class="btn ghost" data-fav="${id}" aria-pressed="${f}">${ic('heart')} <span>${f?'Salvo nos favoritos':'Salvar nos favoritos'}</span></button>`}
@@ -32,7 +42,7 @@ function openItem(id){
    <div class="facts">${facts.map(([a,b])=>`<div class="fact"><small>${a}</small>${esc(b)}</div>`).join('')}</div>
    ${(it.tags||[]).length?`<div class="tags">${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
    <div class="row-actions">${it.mine?'':act}${it.mine?'':`<button class="btn ghost" data-msg="${it.owner}">${ic('chat')}Falar com o responsável</button>`}${favBtn(it.id)}</div>
-   <p class="note">Inscrição, compra e pagamento acontecem direto com o responsável, fora do Beauty Hub.</p></div>`);
+   <p class="note">Inscrição, compra e pagamento acontecem direto com o responsável, fora do HAS BEAUTY.</p></div>`);
 }
 async function openThread(id){
   const t=await GET('/api/threads/'+id);
@@ -41,10 +51,10 @@ async function openThread(id){
    <div class="f"><label for="reply-t">Sua resposta</label><textarea id="reply-t" maxlength="1000" style="min-height:80px"></textarea></div><div class="row-actions"><button class="btn" data-reply="${t.id}">Responder</button></div></div>`);
 }
 const INFO={
- sobre:['Sobre o Beauty Hub','<p>O Beauty Hub conecta clientes, profissionais, educadoras, lojas, marcas, eventos e campeonatos do mercado da beleza. Começamos pelo segmento Lash e a estrutura já prevê novas categorias.</p>'],
- prof:['Para profissionais','<p>Crie seu perfil, escolha um plano e seja encontrada por clientes e parceiros. As clientes solicitam horários e mandam mensagens direto pelo Beauty Hub; o pagamento do serviço é combinado com você.</p>'],
+ sobre:['Sobre o HAS BEAUTY','<p>O HAS BEAUTY conecta clientes, profissionais, educadoras, lojas, marcas, eventos e campeonatos do mercado da beleza. Começamos pelo segmento Lash e a estrutura já prevê novas categorias.</p>'],
+ prof:['Para profissionais','<p>Crie seu perfil, escolha um plano e seja encontrada por clientes e parceiros. As clientes solicitam horários e mandam mensagens direto pelo HAS BEAUTY; o pagamento do serviço é combinado com você.</p>'],
  emp:['Para empresas','<p>Lojas, marcas, fornecedores e organizadores de eventos têm cadastro próprio, com anúncios aprovados pela equipe e destaque conforme o plano.</p>'],
- faq:['Dúvidas frequentes','<p><b>O Beauty Hub vende serviços?</b><br>Não. A plataforma divulga profissionais e empresas e organiza solicitações de horário. O pagamento dos serviços é combinado diretamente com a profissional.</p><p><b>Como funciona a aprovação?</b><br>Todo cadastro de divulgação entra em análise e só libera os recursos do plano depois de aprovado pela equipe e com o pagamento em dia.</p><p><b>Posso cancelar meu plano?</b><br>Sim, a qualquer momento. O perfil continua ativo enquanto o pagamento estiver em dia.</p><p><b>Quais planos existem?</b><br>Básico, Profissional e Premium, com cobrança mensal ou anual (2 meses grátis).</p>']
+ faq:['Dúvidas frequentes','<p><b>O HAS BEAUTY vende serviços?</b><br>Não. A plataforma divulga profissionais e empresas e organiza solicitações de horário. O pagamento dos serviços é combinado diretamente com a profissional.</p><p><b>Como funciona a aprovação?</b><br>Todo cadastro de divulgação entra em análise e só libera os recursos do plano depois de aprovado pela equipe e com o pagamento em dia.</p><p><b>Posso cancelar meu plano?</b><br>Sim, a qualquer momento. O perfil continua ativo enquanto o pagamento estiver em dia.</p><p><b>Quais planos existem?</b><br>Básico, Profissional e Premium, com cobrança mensal ou anual (2 meses grátis).</p>']
 };
 async function openInfo(k){
   if(INFO[k]){const [t,h]=INFO[k];openSheet(`${closeBtn}<div class="body"><h2>${t}</h2><div class="stack" style="color:var(--muted)">${h}</div></div>`);return}
@@ -62,7 +72,7 @@ function stepHTML(){
   const back=D.step>1?`<button class="btn ghost" data-sback>Voltar</button>`:'<span></span>';
   if(D.step===1)return head('Qual é o seu perfil?','Escolha a categoria que melhor representa você ou o seu negócio.')+
    `<div class="opts">${PROFILE_TYPES.map(t=>`<button class="opt" data-tipo="${t.id}" aria-pressed="${D.tipo===t.id}">${ic(t.icon)}<b>${t.name}</b><small>${t.sub}</small></button>`).join('')}</div><div class="nav-row">${back}<button class="btn" data-snext>Continuar ${ic('arrow')}</button></div>`;
-  if(D.step===2)return head('Dados do seu perfil','Como você quer aparecer no Beauty Hub.')+
+  if(D.step===2)return head('Dados do seu perfil','Como você quer aparecer no HAS BEAUTY.')+
    `<form class="form" novalidate><div class="f"><label for="b-np">Nome de exibição (pessoa, estúdio, loja, evento…)</label><input id="b-np" type="text" maxlength="80" data-bind="nome" value="${esc(D.nome)}">${fe('nome')}</div>
     <div class="f"><label for="b-bio">Descrição (opcional)</label><textarea id="b-bio" maxlength="500" data-bind="descricao">${esc(D.descricao)}</textarea><div class="hint"><span id="bio-n">${D.descricao.length}</span>/500</div></div>
     ${D.tipo==='profissional'||D.tipo==='palestrante'?`<p class="note">Seus serviços, horários, endereço e contatos você preenche em “Editar perfil” logo depois.</p>`:`<p class="note">Depois da aprovação você publica seus anúncios (cursos, eventos, produtos…) no seu perfil.</p>`}</form>
@@ -110,7 +120,7 @@ const permsNow=()=>S.reg&&S.reg.active&&S.plans[S.reg.plan]?S.plans[S.reg.plan].
 const isProTipo=()=>S.reg&&(S.reg.tipo==='profissional'||S.reg.tipo==='palestrante');
 const dmy=iso=>String(iso||'').slice(0,10).split('-').reverse().join('/');
 async function meuPerfil(){
-  if(!S.reg){app().innerHTML=header('meu-perfil')+`<main class="wrap"><div class="empty-state mt40"><h2 style="font-size:34px;color:var(--ink)">Você ainda não divulga seu trabalho</h2><p>Faça o cadastro em 3 passos e escolha um plano para aparecer no Beauty Hub.</p><button class="btn" data-go="cadastro">Divulgar meu trabalho ${ic('arrow')}</button></div></main>`+footer();return}
+  if(!S.reg){app().innerHTML=header('meu-perfil')+`<main class="wrap"><div class="empty-state mt40"><h2 style="font-size:34px;color:var(--ink)">Você ainda não divulga seu trabalho</h2><p>Faça o cadastro em 3 passos e escolha um plano para aparecer no HAS BEAUTY.</p><button class="btn" data-go="cadastro">Divulgar meu trabalho ${ic('arrow')}</button></div></main>`+footer();return}
   const u=S.reg,st=S.setup||{},P=PLANS()[u.plan]||{name:u.plan,price:0,perms:{}},x=permsNow(),tipo=PROFILE_TYPES.find(t=>t.id===u.tipo)||{name:u.tipo};
   const mine=await GET('/api/listings/mine');MYLIST=mine.items;
   let myposts=[];if(PT==='publicacoes'&&isProTipo()){try{myposts=(await GET('/api/me/posts')).items}catch(e){}}
@@ -132,7 +142,7 @@ async function meuPerfil(){
     body=`${okMod?`<div class="row-actions"><button class="btn sm" data-newlisting="${okMod}" ${can?'':'disabled'}>Novo ${FORMS[okMod].label}</button>${can?'':'<small style="color:var(--muted)">Disponível depois da aprovação do cadastro.</small>'}</div>`:''}
      ${MYLIST.length?`<div class="stack">${MYLIST.map(l=>`<div class="row-card"><div style="flex:1;min-width:0"><h3>${esc(l.title)}</h3><small>${MOD_NAME[l.mod]} · ${stl[l.status]||l.status}${l.hidden?' · oculto':''}${l.date?' · '+dateLabel(l):''}</small></div><button class="btn sm ghost" data-dellisting="${l.id}" aria-label="Excluir ${esc(l.title)}">${ic('trash')}</button></div>`).join('')}</div>`:`<p class="note">Você ainda não publicou anúncios.</p>`}`;
   }
-  if(PT==='servicos')body=svcAll.length?`<ul class="meta" style="font-size:14.5px;gap:8px">${svcs.map(s=>`<li>${ic('check')}${esc(s.n)} · ${brl0(s.p)} · ${durTxt(s.d)}</li>`).join('')}</ul>${svcAll.length>svcs.length?`<p class="locked">${ic('lock')}O plano ${esc(P.name)} exibe até ${x.proc} procedimentos. ${svcAll.length-svcs.length} ficam ocultos.</p>`:''}<div class="row-actions"><button class="btn sm ghost" data-go="configurar-perfil">Editar serviços</button></div>`:`<p>Nenhum serviço cadastrado. <button class="linkbtn" data-go="configurar-perfil">Adicionar serviços</button></p>`;
+  if(PT==='servicos')body=`${svcManage(svcAll,svcs.length<svcAll.length?`<p class="locked">${ic('lock')}O plano ${esc(P.name)} exibe até ${x.proc} procedimentos. ${svcAll.length-svcs.length} ficam ocultos.</p>`:'')}`;
   if(PT==='avaliacoes')body=x.avaliacoes?(rev.length?`<div class="stack">${rev.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b> <span class="rate">${ic('star','fill')} ${r.nota}</span> <small>${ago(r.at)}</small>${r.texto?`<p style="margin:2px 0 0">${esc(r.texto)}</p>`:''}</div></div>`).join('')}</div>`:`<div class="empty-state">Ainda sem avaliações. Clientes avaliam depois de um atendimento concluído.</div>`):`<p class="locked">${ic('lock')}Avaliações de clientes estão disponíveis a partir do plano ${esc((firstWith('avaliacoes')||{}).name||'superior')}, com o plano ativo.</p>`;
   if(PT==='fotos'){
     const g=st.gallery||[],max=x.galeria?20:3;

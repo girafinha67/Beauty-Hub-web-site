@@ -24,3 +24,25 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         sync: false
+      # --- PostgreSQL (etapa 3, opcional): só defina DATABASE_URL depois de seguir o roteiro "Migrar para PostgreSQL" do LEIAME.
+      # - key: DATABASE_URL        # use a URL INTERNA do PostgreSQL da Render (mesma região do serviço)
+      #   sync: false
+      # - key: PG_POOL_MAX         # conexões por instância; some das instâncias deve ficar abaixo do limite do plano do banco
+      #   value: "10"
+      # --- Redis / Key Value (etapa 4, opcional): cache e limites compartilhados entre instâncias. Crie o Key Value na MESMA região do serviço.
+      # - key: REDIS_URL
+      #   fromService:
+      #     name: cache          # nome do seu Key Value
+      #     type: keyvalue
+      #     property: connectionString
+      # --- Imagens em Cloudflare R2 (etapa 5, opcional): siga o roteiro "Imagens no R2" do LEIAME ANTES de definir estas variáveis.
+      # - key: S3_ENDPOINT          # https://<ID_DA_CONTA>.r2.cloudflarestorage.com
+      #   sync: false
+      # - key: S3_BUCKET
+      #   sync: false
+      # - key: S3_ACCESS_KEY_ID
+      #   sync: false
+      # - key: S3_SECRET_ACCESS_KEY
+      #   sync: false
+      # - key: MEDIA_BASE_URL       # domínio próprio do bucket (CDN), ex.: https://cdn.seudominio.com.br  (só depois de migrar e testar)
+      #   sync: false

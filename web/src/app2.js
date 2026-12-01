@@ -32,7 +32,7 @@ function mobHeader(route,o={}){
 }
 
 const legalLinks=()=>[['Sobre','sobre'],['Dúvidas frequentes','faq'],['Termos de uso','termos'],['Privacidade','priv'],...(S.cfg.contactEmail?[['Contato','contato']]:[])];
-const legalLine=()=>`© ${new Date().getFullYear()} Beauty Hub`;
+const legalLine=()=>`© ${new Date().getFullYear()} HAS BEAUTY`;
 function deskFooter(){
   const L=([t,k])=>`<li><button data-info="${k}">${t}</button></li>`;
   return `<footer class="ftr"><div class="wrap"><div class="ftr-row">${brand()}
@@ -51,12 +51,12 @@ function footer(){
 function deskHero({title,sub,search,q,ph,home}){
   return `<section class="hero ${home?'home':''}">${home?lashArc():''}<div class="wrap">
    <h1>${title}</h1><p class="sub">${sub}</p>
-   ${search?`<form class="search" id="q-form" role="search">${ic('search')}<input id="q" type="search" placeholder="${esc(ph||'Buscar no Beauty Hub')}" value="${esc(q||'')}" aria-label="Buscar"><button class="btn sm" type="submit">Buscar</button></form>`:''}
+   ${search?`<form class="search" id="q-form" role="search">${ic('search')}<input id="q" type="search" placeholder="${esc(ph||'Buscar no HAS BEAUTY')}" value="${esc(q||'')}" aria-label="Buscar"><button class="btn sm" type="submit">Buscar</button></form>`:''}
    ${home?`<div class="hero-act"><button class="btn" data-go="${regRoute()}">${S.reg?'Meu plano e divulgação':'Divulgar meu trabalho'} ${ic('arrow')}</button><button class="btn ghost" data-go="network">Conhecer a comunidade</button></div>`:''}
   </div></section>`;
 }
 function mobHero({title,sub,search,q,ph}){
-  return `<h1 class="ap-title">${title}</h1>${sub?`<p class="ap-sub">${sub}</p>`:''}${search?`<form class="ap-search" id="q-form" role="search">${ic('search')}<input id="q" type="search" placeholder="${esc(ph||'Buscar no Beauty Hub')}" value="${esc(q||'')}" aria-label="Buscar"><button class="fl" type="submit" aria-label="Buscar">${ic('arrow')}</button></form>`:''}`;
+  return `<h1 class="ap-title">${title}</h1>${sub?`<p class="ap-sub">${sub}</p>`:''}${search?`<form class="ap-search" id="q-form" role="search">${ic('search')}<input id="q" type="search" placeholder="${esc(ph||'Buscar no HAS BEAUTY')}" value="${esc(q||'')}" aria-label="Buscar"><button class="fl" type="submit" aria-label="Buscar">${ic('arrow')}</button></form>`:''}`;
 }
 const hero=o=>DESK()?deskHero(o):mobHero(o);
 function ctaBand(c){
@@ -140,7 +140,7 @@ async function searchPage(){
   const q=S.q||'',r=q.trim()?await GET('/api/search?q='+encodeURIComponent(q)):{items:[],pros:[]};
   const items=remember(r.items),pros=remember(r.pros);
   app().innerHTML=header('busca')+hero({title:'Busca',sub:q?`Resultados para “${esc(q)}”`:'Digite um termo para buscar.',search:true,q})+
-  `<main class="wrap">${items.length+pros.length?resultsBlock(items,pros):`<div class="mt40">${empty(q?'Nada encontrado. Tente outra palavra, como uma técnica ou o nome de uma cidade.':'Use o campo acima para buscar em todo o Beauty Hub.')}</div>`}</main>`+footer();
+  `<main class="wrap">${items.length+pros.length?resultsBlock(items,pros):`<div class="mt40">${empty(q?'Nada encontrado. Tente outra palavra, como uma técnica ou o nome de uma cidade.':'Use o campo acima para buscar em todo o HAS BEAUTY.')}</div>`}</main>`+footer();
 }
 async function favPage(){
   const r=await GET('/api/favorites'),items=remember(r.items),pros=remember(r.pros);

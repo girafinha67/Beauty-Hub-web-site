@@ -3,23 +3,26 @@ let S={acc:null,setup:null,reg:null,favs:[],follows:[],interest:[],joined:[],cou
 const CACHE=new Map();
 const remember=l=>{(l||[]).forEach(x=>CACHE.set(x.id,x));return l||[]};
 class ApiError extends Error{constructor(status,msg,fields){super(msg);this.status=status;this.fields=fields||{}}}
-async function API(method,url,body,raw){
+async function API(method,url,body,raw,ctype,again){
   const h={'X-BH':'1'};let b;
-  if(raw){b=body;h['Content-Type']='application/octet-stream'}
+  if(raw){b=body;h['Content-Type']=ctype||'application/octet-stream'}
   else if(body!==undefined){b=JSON.stringify(body);h['Content-Type']='application/json'}
-  let r,j=null;
-  const tries=method==='GET'?3:1;
+  let r,j=null,aborted=false;
+  const tries=again||(method==='GET'?3:1);
   for(let n=0;n<tries;n++){
-    try{r=await fetch(url,{method,headers:h,body:b,credentials:'same-origin'})}
+    const ac=window.AbortController?new AbortController():null,tm=ac&&raw?setTimeout(()=>{aborted=true;ac.abort()},120000):0;
+    try{r=await fetch(url,{method,headers:h,body:b,credentials:'same-origin',signal:ac?ac.signal:undefined})}
     catch(e){r=null}
+    clearTimeout(tm);
     if(r&&![502,503,504].includes(r.status))break;
     if(n<tries-1)await new Promise(ok=>setTimeout(ok,500*(n+1)+Math.random()*300));
   }
-  if(!r)throw new ApiError(0,'Sem conexão com o servidor. Verifique sua internet e tente de novo.');
+  if(!r)throw new ApiError(0,aborted?'O envio demorou demais. Confira sua internet e tente de novo.':'Sem conexão com o servidor. Verifique sua internet e tente de novo.');
   try{j=await r.json()}catch(e){}
   if(!r.ok){
     if(r.status===401&&S.acc&&!url.startsWith('/api/auth/')){S.acc=null;S.setup=null;S.reg=null;go('entrar')}
-    throw new ApiError(r.status,(j&&j.error)||'Algo deu errado. Tente de novo.',j&&j.fields);
+    const fb=r.status===413?'O arquivo é grande demais. Escolha uma foto menor.':r.status===431?'O texto enviado é grande demais.':'Algo deu errado. Tente de novo.';
+    throw new ApiError(r.status,(j&&j.error)||fb,j&&j.fields);
   }
   return j;
 }

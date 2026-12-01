@@ -1,0 +1,81 @@
+/* ===================================================================
+   PERF — fluidez a 60 fps e carregamento rápido. Carregado por último.
+   Regras: (1) só transform/opacity animam; (2) vidro (blur) só nas poucas
+   camadas fixas, nunca em dezenas de cartões que rolam; (3) nada infinito
+   que repinte a tela; (4) listas longas só desenham o que está visível.
+   =================================================================== */
+
+/* ---------- tela de abertura: aparece no 1º quadro, antes do JS ---------- */
+.boot{min-height:100vh;min-height:100dvh;display:grid;place-items:center;align-content:center;gap:14px;text-align:center}
+.boot b{font-family:var(--display,Georgia,serif);font-weight:600;font-size:34px;color:var(--accent-ink,#381126);letter-spacing:.01em}
+.boot i{display:block;width:46px;height:3px;border-radius:3px;margin:0 auto;background:linear-gradient(90deg,#381126,#C88E91);transform-origin:left;animation:bootBar 1s var(--ease-soft,ease) infinite alternate}
+@keyframes bootBar{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+
+/* ---------- fundo: luzes ficam estáticas (blur de vidro + fundo em movimento = recálculo a cada quadro) ---------- */
+body::before,body::after,html::before{animation:none!important;will-change:auto!important}
+
+/* ---------- animações que repintavam a tela inteira: paradas (o visual continua o mesmo) ---------- */
+.ap-hero{animation:none!important;background-size:auto!important}
+.pcc-cover{animation:coverIn 1.1s var(--ease-soft,ease) backwards!important}
+.tabbar::after,.sheet::after{animation:none!important}
+.hero .lash{animation:none!important}
+.tabbar .ind::after{animation:none!important;display:none}
+
+/* ---------- vidro: só nas camadas fixas. Cartões que rolam ficam translúcidos, sem blur ---------- */
+.ib,.pp-box,.row-card,.stat,.pubf,.xmenu,.pp-rec,.facts>*,.tabs,.xchip,.btn.ghost,.lk2,
+.ap-search,.ap-search .fl,.sheet .x,.ap-bn-b,.ap-bn-x,.nav button[aria-current="page"],.toast{
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.ib,.pp-box,.row-card,.stat,.pubf,.xmenu,.pp-rec,.facts>*,.tabs,.xchip,.btn.ghost,.ap-search,.ap-search .fl{background-color:rgba(255,255,255,.9)}
+.ap-bn-b,.ap-bn-x{background:rgba(43,10,24,.72)}
+/* as camadas fixas continuam em vidro, com raio menor e sem saturate (bem mais barato) */
+.hdr,.ap-top{-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
+.tabbar,.pp-bar{-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+.ov{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.sheet{-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+
+/* ---------- transições: só transform e opacity (sombra e fundo não animam: repintam) ---------- */
+.ib,.pp-box,.row-card,.stat,.pc,.tile,.card,.xchip,.btn,.tabs button,.nav button,.pcc,.pcc-btn,.ap-search,.ap-search .fl,.xmenu button{
+ transition-property:transform,opacity;transition-duration:.25s;transition-timing-function:var(--ease-out,ease-out)}
+.hdr,.ap-top{transition:none}
+.hdr .wrap{transition:none}
+.hdr.fx-scrolled .wrap{min-height:58px}
+.pcc:not(.fx-tilt){transition-property:transform}
+.pcc.fx-tilt{transition-property:transform;box-shadow:0 18px 40px rgba(43,10,24,.2)}
+img[data-fxi]{transition:opacity .35s ease}
+img.fx-ld{transform:none}
+
+/* ---------- entradas: só os 12 primeiros itens animam; o resto aparece pronto ---------- */
+.pcs>*:nth-child(n+13),.tiles>*:nth-child(n+13),.list>*:nth-child(n+13),.grid>*:nth-child(n+13){animation:none}
+.pcs>*,.tiles>*,.list>*,.grid>*{animation-fill-mode:backwards}
+.fx-r{will-change:auto}
+html.fx-on .fx-r.fx-in{animation-duration:.5s}
+main.fx-page{animation-duration:.32s}
+
+/* ---------- listas longas: o navegador só desenha o que está na tela ---------- */
+.pcs>.pc,.list>.pc,.list>.row-card,.grid>.pc{content-visibility:auto;contain-intrinsic-size:auto 120px}
+.pubf,.post-own{content-visibility:auto;contain-intrinsic-size:auto 220px}
+footer,.foot{content-visibility:auto;contain-intrinsic-size:auto 240px}
+
+/* ---------- imagens: não deslocam o layout e decodificam fora da thread principal ---------- */
+img{max-width:100%;height:auto}
+
+/* ---------- aparelho simples ou quadro lento (detectado em fx.js): quase sem efeitos ---------- */
+html.fx-lite *,html.fx-lite *::before,html.fx-lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.fx-lite .hdr,html.fx-lite .ap-top{background:#381126}
+html.fx-lite .tabbar,html.fx-lite .pp-bar,html.fx-lite .sheet{background:rgba(255,255,255,.97)!important}
+html.fx-lite body::before,html.fx-lite body::after{display:none}
+html.fx-lite .fx-rip{display:none}
+html.fx-lite .pcs>*,html.fx-lite .tiles>*,html.fx-lite .list>*,html.fx-lite .grid>*{animation:none}
+html.fx-lite .pcc-cover{animation:none!important}
+
+/* ---------- toque: sem atraso de 300 ms e sem realce cinza ---------- */
+a,button,.pc,.tile,.card,.btn,.xchip,.tabs button,.nav button,.tabbar button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* ---------- 404 dentro do app ---------- */
+.nf{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.nf-card{width:min(460px,100%);text-align:center;padding:40px 28px 34px;border-radius:32px;background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(247,233,235,.9));border:1px solid var(--gl-edge,#fff);box-shadow:0 24px 60px rgba(56,17,38,.14);animation:fxUp .5s var(--ease-soft,ease) backwards}
+.nf-mark{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#5A1F3E,#381126);color:#F0B7C7;font-family:var(--display,Georgia,serif);font-weight:600;font-size:26px;box-shadow:0 10px 24px rgba(56,17,38,.3)}
+.nf-code{margin:0;font-family:var(--display,Georgia,serif);font-weight:600;font-size:86px;line-height:1;color:#381126;letter-spacing:.02em;background:linear-gradient(135deg,#381126,#C88E91);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.nf h1{font-size:34px;margin:6px 0 10px}
+.nf-txt{color:var(--muted,#7C646B);margin:0 auto 24px;max-width:34ch}
+.nf-act{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}

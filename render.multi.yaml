@@ -1,0 +1,46 @@
+# Blueprint para VÁRIAS instâncias (sem disco). NÃO substitui o render.yaml atual: crie como um serviço NOVO, migre os dados e só então troque o domínio.
+# Pré-requisitos (LEIAME, etapas 3 a 5): PostgreSQL migrado, bucket de imagens (R2) migrado e testado, Redis/Key Value (opcional, recomendado).
+# ATENÇÃO: não consegui validar este arquivo contra a Render. Confira nomes de planos e campos no validador de Blueprint do painel antes de aplicar.
+services:
+  - type: web
+    name: beautyhub-multi
+    runtime: docker
+    plan: standard              # 2 GB / 1 CPU (documentação da Render). Ajuste depois dos testes de carga.
+    numInstances: 2             # escala manual: vale em todos os workspaces. Autoscaling exige workspace Pro+ (bloco "scaling" abaixo, comentado).
+    # scaling:
+    #   minInstances: 2
+    #   maxInstances: 6
+    #   targetCPUPercent: 60
+    healthCheckPath: /api/ready # 503 durante o desligamento: a Render tira a instância da rotação e não derruba requisições
+    maxShutdownDelaySeconds: 40 # tem de ser MAIOR que DRAIN_DELAY_MS + SHUTDOWN_TIMEOUT_MS (5 s + 25 s)
+    preDeployCommand: node scripts/db-migrate.js up   # migra o esquema UMA vez por deploy (por isso AUTO_MIGRATE=0)
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: AUTO_MIGRATE, value: "0" }
+      - { key: DRAIN_DELAY_MS, value: "5000" }
+      - { key: SHUTDOWN_TIMEOUT_MS, value: "25000" }
+      - { key: PG_POOL_MAX, value: "10" }     # instâncias x PG_POOL_MAX + folga tem de caber no limite de conexões do plano do banco
+      - { key: SLOW_REQUEST_MS, value: "800" }
+      - { key: DATABASE_URL, fromDatabase: { name: beautyhub-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { name: beautyhub-cache, type: keyvalue, property: connectionString } }
+      - { key: BASE_URL, sync: false }
+      - { key: S3_ENDPOINT, sync: false }
+      - { key: S3_BUCKET, sync: false }
+      - { key: S3_ACCESS_KEY_ID, sync: false }
+      - { key: S3_SECRET_ACCESS_KEY, sync: false }
+      - { key: MEDIA_BASE_URL, sync: false }
+      - { key: MP_ACCESS_TOKEN, sync: false }
+      - { key: MP_WEBHOOK_SECRET, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: MAIL_FROM, sync: false }
+      - { key: CONTACT_EMAIL, sync: false }
+      - { key: METRICS_TOKEN, sync: false }
+  - type: keyvalue
+    name: beautyhub-cache
+    plan: starter               # confirme o nome do plano no painel
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []             # só acessível por serviços da mesma região (URL interna)
+databases:
+  - name: beautyhub-db
+    plan: basic-1gb             # confirme o plano (conexões, backups e retenção) antes de aplicar

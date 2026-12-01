@@ -37,12 +37,13 @@ document.addEventListener('visibilitychange',()=>{const k=document.querySelector
 const brl0=n=>'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 
 /* ----- peças visuais ----- */
-const logoRow=()=>`<div class="ap-logo">${logoMark(true)}<b>Beauty Hub</b></div>`;
-function avatarHTML(photo,name,cls=''){return `<div class="ap-av ${cls}">${photo?`<img src="${esc(photo)}" alt="">`:(name?`<span>${esc(initials(name))}</span>`:ic('user'))}</div>`}
+const logoRow=()=>`<div class="ap-logo">${logoMark(true)}<b>HAS BEAUTY</b></div>`;
+function avatarHTML(photo,name,cls=''){return `<div class="ap-av ${cls}">${photo?`<img src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:(name?`<span>${esc(initials(name))}</span>`:ic('user'))}</div>`}
 function tabbar(cur){
  const T=[['home','home','Home'],['agendamentos','cal','Agendamentos'],['mensagens','chat','Mensagens'],['perfil','user','Perfil']];
- const ci=Math.max(0,T.findIndex(x=>x[0]===cur)),pi=window.__tabI==null?ci:window.__tabI;window.__tabI=ci;if(pi!==ci)requestAnimationFrame(()=>requestAnimationFrame(()=>{const n=document.querySelector('.tabbar .ind');if(n)n.style.setProperty('--i',ci)}));
- return `<nav class="tabbar" aria-label="Principal" style="--i:${pi}">${cur?'<span class="ind" aria-hidden="true"></span>':''}${T.map(([r,i,l])=>`<button data-go="${r}" ${cur===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span>${r==='mensagens'&&S.counts.msgs?`<em class="cnt">${S.counts.msgs}</em>`:''}</button>`).join('')}</nav>`;
+ const ci=T.findIndex(x=>x[0]===cur),pi=window.__tabI==null?ci:window.__tabI,first=!window.__tbShown;window.__tabI=ci;window.__tbShown=1;
+ requestAnimationFrame(()=>tbInit(pi,ci));
+ return `<nav class="tbar${first?' tb-in':''}" aria-label="Principal"><svg class="tb-sh" aria-hidden="true"><defs><filter id="tbBlur" filterUnits="userSpaceOnUse" x="-40" y="-40" width="2400" height="300"><feGaussianBlur stdDeviation="6"/></filter></defs><path class="tb-p" fill="none" stroke="rgba(56,17,38,.15)" stroke-width="8" filter="url(#tbBlur)"/></svg><div class="tb-bg" aria-hidden="true"></div><svg class="tb-ed" aria-hidden="true"><defs><linearGradient id="tbGrad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#EFBAC9" stop-opacity=".8"/><stop offset=".62" stop-color="#C4AAFF" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient></defs><path class="tb-p" fill="none" stroke="url(#tbGrad)" stroke-width="1.5"/></svg><span class="tb-bub" aria-hidden="true"></span><div class="tb-row">${T.map(([r,i,l],k)=>`<button data-go="${r}" class="${k===pi&&pi!==ci?'was':''}" ${cur===r?'aria-current="page"':''}>${tbIcon(i)}<span>${l}</span>${r==='mensagens'&&S.counts.msgs?`<em class="cnt">${S.counts.msgs}</em>`:''}</button>`).join('')}</div></nav>`;
 }
 /* ===================== CONFIGURAR PERFIL ===================== */
 let P=null,PE={},SUG={},srchT,cepT,qT;
@@ -97,7 +98,7 @@ function proSections(){
   <span class="xcap">Dias de atendimento</span>${chips(DIAS.map((d,i)=>[String(i),d]),P.dias.map(String),'data-xdia')}${xerr('dias')}
   <div class="xrow"><div class="xf g"><label for="x-abre">Abre às</label><input id="x-abre" type="time" data-px="abre" value="${esc(P.abre)}"></div><div class="xf g"><label for="x-fecha">Fecha às</label><input id="x-fecha" type="time" data-px="fecha" value="${esc(P.fecha)}" class="${PE.fecha?'bad':''}"></div></div>${xerr('fecha')}
   <span class="xcap">Formas de pagamento</span>${chips(PAGTO.map(x=>[x,x]),P.pagto,'data-xpag')}</section>
- <section class="xsec"><h2>Contatos</h2><p class="xd">As clientes solicitam horários e falam com você pelo Beauty Hub e pelo WhatsApp. O pagamento do serviço é combinado direto com você.</p>
+ <section class="xsec"><h2>Contatos</h2><p class="xd">As clientes solicitam horários e falam com você pelo HAS BEAUTY e pelo WhatsApp. O pagamento do serviço é combinado direto com você.</p>
   ${xf('wa','WhatsApp (com DDD)',{req:1,type:'tel',mode:'tel',ph:'(00) 00000-0000'})}${xf('ig','Instagram (usuário)',{ph:'seuperfil'})}</section>`;
 }
 function setupPage(keep,focusNum){
@@ -105,10 +106,8 @@ function setupPage(keep,focusNum){
  if(!keep||!P){P=newSetup();PE={}}
  const a=myAcc()||{},pro=isPro(a),edit=!needSetup();
  const sub=edit?'Atualize seus dados quando quiser.':pro?'Precisamos de mais alguns dados para publicar o seu perfil profissional.':'Precisamos de mais alguns dados para liberar o app.';
- app().innerHTML=header('configurar-perfil',{nobar:true})+hero({title:edit?'Editar perfil':'Complete seu cadastro',sub})+`<main class="wrap">
-  ${bnHTML(P.banner)}
-  <div class="ap-who ovl"><label class="ap-photo" for="x-photo">${avatarHTML(P.photo,'','xl')}<span class="cam">${ic('camera')}</span><input id="x-photo" type="file" accept="image/*" hidden></label>
-   <b>${esc(a.nome||'')}</b><span class="pill">${ic(pro?'eyel':'user')}${pro?'Profissional':'Cliente'}</span><small title="Seus dados ficam protegidos">${esc(censorDoc(a.doc))}</small></div>
+ app().innerHTML=header('configurar-perfil',{nobar:true})+hero({title:edit?'Editar perfil':'Complete seu cadastro',sub})+`<main class="wrap ed">
+  ${perfilCard(a,P,pro,P,true)}
   <div class="xform"><section class="xsec"><h2>Endereço</h2><p class="xd">Ative sua localização ou busque seu endereço, depois confirme o número.</p>${addrBlock('')}</section>
   ${pro?proSections():`<section class="xsec"><h2>Estilos que você gosta</h2><p class="xd">Opcional. Ajuda a encontrar profissionais para o seu tipo de olhar.</p>${chips(PREFS.map(x=>[x,x]),P.pref,'data-xpref')}</section>`}</div>
   <div class="xtip">${ic('eyel')}<p>${pro?'Depois de concluir, adicione fotos dos seus trabalhos no perfil. Elas fazem toda a diferença para novas clientes.':'Depois de concluir, salve suas profissionais favoritas e solicite um horário direto pelo app.'}</p></div>
@@ -152,23 +151,18 @@ const bnHTML=(url,cls='')=>`<div class="ap-banner ${cls}${url?' has':''}">${url?
 const bnCur=()=>(S.setup&&S.setup.banner)||'';
 const bnRerender=()=>{if(CUR==='perfil')perfilPage();else setupPage(true)};
 function readBanner(f){
- if(!f)return;if(!/^image\//.test(f.type)){toast('Escolha uma imagem');return}
- const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
-  const W=1280,Hh=427,c=document.createElement('canvas');c.width=W;c.height=Hh;
-  const k=Math.max(W/im.width,Hh/im.height),sw=W/k,sh=Hh/k;
-  c.getContext('2d').drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,0,0,W,Hh);
-  c.toBlob(b=>act(async()=>{const r=await API('POST','/api/me/banner',b,true);const nb=r.banner+'?v='+Date.now();if(P)P.banner=nb;if(S.setup)S.setup.banner=nb;bnRerender();toast('Banner atualizado')}),'image/jpeg',.85)};
-  im.onerror=()=>toast('Não consegui abrir essa imagem');im.src=r.result};
- r.readAsDataURL(f);
+ if(!f)return;
+ act(async()=>{
+  const b=await prepImage(f,{cover:[1280,427]});
+  const r=await API('POST','/api/me/banner',b,true);
+  const nb=r.banner+'?v='+Date.now();if(P)P.banner=nb;if(S.setup)S.setup.banner=nb;bnRerender();toast('Banner atualizado')});
 }
 function readPhoto(f){
- if(!f)return;if(!/^image\//.test(f.type)){toast('Escolha uma imagem');return}
- const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
-  const s=640,c=document.createElement('canvas');c.width=c.height=s;const m=Math.min(im.width,im.height);
-  c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);
-  c.toBlob(b=>act(async()=>{const r=await API('POST','/api/me/photo',b,true);P.photo=r.photo;if(S.setup)S.setup.photo=r.photo;setupPage(true);toast('Foto atualizada')}),'image/jpeg',.85)};
-  im.onerror=()=>toast('Não consegui abrir essa imagem');im.src=r.result};
- r.readAsDataURL(f);
+ if(!f)return;
+ act(async()=>{
+  const b=await prepImage(f,{square:640});
+  const r=await API('POST','/api/me/photo',b,true);
+  if(P)P.photo=r.photo;if(S.setup)S.setup.photo=r.photo;if(CUR==='perfil')perfilPage();else setupPage(true);toast('Foto atualizada')});
 }
 function addrErrors(o,pre,E,nomeLocal){
  if(!o.rua.trim())E[pre+'rua']='Informe a rua ou avenida.';
@@ -418,7 +412,7 @@ async function refreshCounters(){
 }
 function paintBadges(){
  $$('[data-xnotif]').forEach(b=>{b.querySelector('.cnt')?.remove();if(S.counts.notif)b.insertAdjacentHTML('beforeend',`<span class="cnt">${S.counts.notif}</span>`)});
- $$('.tabbar [data-go="mensagens"]').forEach(b=>{b.querySelector('.cnt')?.remove();if(S.counts.msgs)b.insertAdjacentHTML('beforeend',`<em class="cnt">${S.counts.msgs}</em>`)});
+ $$('.tbar [data-go="mensagens"]').forEach(b=>{b.querySelector('.cnt')?.remove();if(S.counts.msgs)b.insertAdjacentHTML('beforeend',`<em class="cnt">${S.counts.msgs}</em>`)});
 }
 let pollT=null,pollMsgT=null;
 function startPolling(){
@@ -437,15 +431,34 @@ async function openNotifs(){
 }
 
 /* ===================== PERFIL (aba) ===================== */
+/* Cartão do perfil (composição do cartão de referência, com as cores do BeautyHub). Reaproveita .pcc e os envios de foto/banner existentes. */
+function perfilCard(a,s,pro,wk,ed){
+ const name=pro?(s.nomeProf||a.nome):a.nome,reg=S.reg,pl=reg&&S.plans&&S.plans[reg.plan],
+  ver=!!(reg&&reg.status==='aprovado'&&reg.payOk&&pl&&pl.perms&&pl.perms.selo),
+  igh=!ed&&s.ig?String(s.ig).replace(/^@/,''):'',wad=ed?'':digits(s.wa||''),
+  sub=ed?(pro?'Profissional':'Cliente'):pro?[s.spec||'Profissional',wk&&wk.cidade?wk.cidade+' - '+wk.uf:''].filter(Boolean).join(' · '):'Cliente',
+  lk=(h,l)=>`<a class="pcc-link" href="${esc(h)}" target="_blank" rel="noopener noreferrer">${LINKI}<span>${esc(l)}</span></a>`,
+  url=s.banner||'';
+ return `<section class="pcc bh">
+  <div class="pcc-cover">${url?`<img class="bn-img" src="${esc(url)}" alt="" decoding="async">`:''}<div class="ap-bn-a"><label class="ap-bn-b" for="x-banner">${ic('camera')}<span>${url?'Trocar banner':'Adicionar banner'}</span><input id="x-banner" type="file" accept="image/*" hidden></label>${url?`<button type="button" class="ap-bn-x" data-xdelbanner aria-label="Remover banner">${ic('trash')}</button>`:''}</div></div>
+  <div class="pcc-body">
+   <div class="pcc-av"><label class="ap-photo" for="x-photo" aria-label="Alterar foto">${avatarHTML(s.photo,a.nome,'xl')}<span class="cam">${ic('camera')}</span><input id="x-photo" type="file" accept="image/*" hidden></label></div>
+   ${ed?'':'<button class="pcc-btn" data-go="configurar-perfil">Editar perfil</button>'}
+   <h1>${esc(name)}${ver?SEAL:''}</h1>
+   <span class="pcc-h">${esc(sub)}</span>
+   <span class="pcc-h pcc-mail">${esc(ed?censorDoc(a.doc):censorMail(a.email))}</span>
+   ${!ed&&s.bio?`<p class="pcc-bio">${esc(s.bio)}</p>`:''}
+   ${igh?lk('https://instagram.com/'+igh,'instagram.com/'+igh):''}
+   ${pro&&wad.length>=10?lk('https://wa.me/55'+wad,s.wa):''}
+   ${!ed&&pro&&s.agenda?lk(s.agenda,String(s.agenda).replace(/^https?:\/\//,'').replace(/\/$/,'')):''}
+  </div></section>`;
+}
 function perfilPage(){
  const a=myAcc()||{},s=mySetup()||{},pro=isPro(a),wk=(s.atend==='domicilio'||s.mesmo)?s:(s.w||{});
  const row=(l,v)=>v?`<div class="fact"><small>${l}</small>${esc(v)}</div>`:'';
  const addr=o=>[o.rua&&(o.rua+', '+o.num),o.bairro,o.cidade&&(o.cidade+' - '+o.uf),o.cep].filter(Boolean).join(' · ');
- app().innerHTML=header('perfil')+hero({title:'Meu perfil',sub:'Seus dados e preferências.'})+`<main class="wrap">${bnHTML(s.banner,'pfb')}<div class="pf2"><div class="pf2-a">
-  <div class="ap-who left">${avatarHTML(s.photo,a.nome,'xl')}<b>${esc(pro?(s.nomeProf||a.nome):a.nome)}</b><span class="pill">${ic(pro?'eyel':'user')}${pro?esc(s.spec||'Profissional'):'Cliente'}</span><small>${esc(censorMail(a.email))}</small></div>
-  <div class="row-actions" style="justify-content:center"><button class="btn" data-go="configurar-perfil">Editar perfil</button></div></div>
-  <div class="pf2-b"><section class="xsec"><h2>Endereço</h2><div class="facts">${row('Endereço',addr(s))}</div></section>
-  ${pro?`<section class="xsec"><h2>Serviços</h2><div class="xps">${(s.services||[]).map(v=>`<div><span>${esc(v.n)}<small>${durTxt(v.d)}</small></span><b>${brl0(v.p)}</b></div>`).join('')}</div></section>
+ app().innerHTML=header('perfil')+hero({title:'Meu perfil',sub:'Seus dados e preferências.'})+`<main class="wrap">${perfilCard(a,s,pro,wk)}<div class="pf2 nc"><div class="pf2-b"><section class="xsec"><h2>Endereço</h2><div class="facts">${row('Endereço',addr(s))}</div></section>
+  ${pro?`<section class="xsec"><h2>Serviços</h2>${svcManage(s.services||[],'')}</section>
   <section class="xsec"><h2>Atendimento</h2><div class="facts">${row('Tipo',(ATEND.find(x=>x[0]===s.atend)||[])[1])}${s.atend!=='domicilio'?row('Local de trabalho',addr(wk)):''}${s.atend!=='estudio'?row('Raio a domicílio','até '+s.raio+' km'):''}${row('Horários',(s.dias||[]).map(d=>DIAS[d]).join(', ')+' · '+s.abre+' às '+s.fecha)}${row('Pagamento',(s.pagto||[]).join(', '))}${row('WhatsApp',s.wa)}${row('Instagram',s.ig?'@'+s.ig:'')}</div></section>`
   :`<section class="xsec"><h2>Estilos que você gosta</h2><div class="xchips">${(s.pref||[]).length?s.pref.map(x=>`<span class="xchip" aria-pressed="true">${esc(x)}</span>`).join(''):'<small style="color:var(--muted)">Nenhum estilo escolhido.</small>'}</div></section>`}
   ${pro?`<section class="xsec"><h2>Publicações</h2><p class="xd">Compartilhe novidades com suas clientes, com ou sem foto.</p><div class="row-actions"><button class="btn" data-newpost>${ic('plus')}Nova publicação</button><button class="btn ghost" data-xpro="p${a.id}">Ver meu perfil público</button></div></section>`:''}

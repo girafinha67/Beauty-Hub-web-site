@@ -1,0 +1,55 @@
+/* ===================================================================
+   MARCA — HAS BEAUTY (manual de identidade v1.0). Carregado depois de perf.css.
+   Versão principal: logo rosé (#F0B7C7) sobre vinho (#381126).
+   Versão clara: logo vinho sobre fundo claro/rosado.
+   Regras de uso: sem sombra, sem filtro, sem distorção (a proporção do SVG é sempre mantida);
+   em tamanho pequeno vai só o monograma HB (a assinatura completa só em tamanho grande).
+   =================================================================== */
+:root{--blush:#F0B7C7;--wine-brand:#381126;--vinho:#6D2434}
+.pinlogo,.hb-full,.nf-mark svg{filter:none;text-shadow:none;box-shadow:none}
+.pinlogo{color:var(--wine)}
+.pinlogo svg{width:56px;height:auto;display:block;aspect-ratio:356/358}
+.pinlogo.sm svg{width:32px}
+.ap-logo .pinlogo svg{width:26px}
+.hdr .logo .pinlogo svg,.ftr .logo .pinlogo svg{width:34px}
+html[data-dev] .pinlogo svg{width:64px}html[data-dev] .pinlogo.sm svg{width:36px}
+html[data-dev] .ap-logo .pinlogo svg{width:26px}
+html[data-dev] .hdr .logo .pinlogo svg,html[data-dev] .ftr .logo .pinlogo svg{width:34px}
+/* versão principal: sobre vinho o logo é rosé */
+.hdr .logo .pinlogo,.ftr .logo .pinlogo,.ap-logo .pinlogo,.ap-top .pinlogo{color:var(--blush)}
+/* assinatura completa (tela de entrar / criar conta) */
+.hb-full{display:block;width:min(210px,58vw);height:auto;color:var(--wine);margin:0 auto}
+.auth-logo{margin-bottom:44px}
+.auth-logo small{margin-top:14px;letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:var(--rose)}
+/* nome ao lado do monograma: caixa-alta com espaçamento largo, como no logo oficial */
+.logo>span:not(.pinlogo),.ap-logo b,.ftr .logo span:not(.pinlogo){font-family:var(--body);font-weight:400;font-size:14px;letter-spacing:.32em;text-transform:uppercase;line-height:1}
+.logo{display:inline-flex;align-items:center;gap:12px}
+.ap-logo b{font-size:12.5px;letter-spacing:.3em;margin-right:-.3em}
+/* 404 do app */
+.nf-mark{background:linear-gradient(145deg,#4E1A36,#381126)}
+.nf-mark svg{width:38px;height:auto;color:var(--blush)}
+/* tela de abertura */
+.boot b{font-family:var(--body,sans-serif);font-weight:400;font-size:15px;letter-spacing:.34em;text-transform:uppercase;margin-right:-.34em}
+/* v2.7 — manual v1.0: textos pequenos em vinho (rosé médio só em linhas, ícones e acentos); Montserrat Regular/Medium, SemiBold só em chamadas */
+.auth-logo small,.dt span,.ap-logo small{color:var(--vinho)}
+.linkbtn:hover{color:var(--vinho);text-decoration:underline}
+.hdr .ap-logo small,.ap-top .ap-logo small{color:var(--blush)}
+h1,h2,h3{color:var(--vinho)}
+.hdr h1,.hdr h2,.hdr h3,.ftr h1,.ftr h2,.ftr h3,.ap-top h1,.ap-top h2,.ap-top h3{color:inherit}
+body{font-weight:400}
+.btn{font-weight:500}
+.tabbar button,.nav button{font-weight:500}
+/* v2.7.2 — celular: o vidro (backdrop-filter) continua, mas só nas superfícies de fora (cabeçalho, barra inferior, janelas).
+   Vidro dentro de vidro (cartões, botões e busca dentro do cabeçalho/janela) corrompia a pintura em vários Androids (blocos de pixels embaralhados). */
+@media (hover:none),(pointer:coarse),(max-width:900px){
+  /* nada de vidro aninhado: tudo sem blur... */
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important}
+  /* ...menos as 3 superfícies externas, uma camada cada */
+  .hdr,.ap-top{-webkit-backdrop-filter:blur(14px) saturate(1.4)!important;backdrop-filter:blur(14px) saturate(1.4)!important}
+  .tabbar,.pp-bar{-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;backdrop-filter:blur(16px) saturate(1.5)!important}
+  .sheet{-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;backdrop-filter:blur(16px) saturate(1.5)!important}
+  /* cartões e botões seguem translúcidos (visual de vidro), só sem o desfoque */
+  .pp-box,.row-card,.stat,.pubf,.xmenu,.pp-rec,.facts>*,.tabs,.ib{background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,255,255,.78))!important}
+  .hdr .ib,.ap-top .ib{background:rgba(255,255,255,.10)!important}
+  .pcc.fx-tilt{will-change:auto!important}
+}

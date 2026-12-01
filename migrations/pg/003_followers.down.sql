@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS follow_notes;
+DROP INDEX IF EXISTS follows_acc;
+ALTER TABLE follows DROP COLUMN IF EXISTS created_at;

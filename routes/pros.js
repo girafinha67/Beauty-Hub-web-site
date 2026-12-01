@@ -77,7 +77,8 @@ R.get('/api/pros/:id', { cache: 5000 }, async ctx => {
   const posts = await D.all('SELECT id, texto, photo, created_at AS at FROM posts WHERE account_id=? ORDER BY id DESC LIMIT 30', id);
   const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   if (p.canReview) (await D.all(`SELECT nota, COUNT(*) n FROM reviews WHERE pro_id=? AND status='aprovada' GROUP BY nota`, id)).forEach(r => { dist[r.nota] = r.n; });
-  return { ...strip(p), gallery: gallery.map(g => g.url), reviewList: reviews, posts, dist };
+  const followers = Number((await D.one('SELECT COUNT(*) AS n FROM follows WHERE pro_id=?', id)).n);
+  return { ...strip(p), gallery: gallery.map(g => g.url), reviewList: reviews, posts, dist, followers };
 });
 
 R.get('/api/search', async ctx => {

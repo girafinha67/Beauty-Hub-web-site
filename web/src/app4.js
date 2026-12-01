@@ -101,7 +101,18 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-back]')){if(history.length>1)history.back();else go('home');return}
   if(t.id==='ov'||t.closest('[data-close]')){closeSheet();return}
   if(el=t.closest('[data-fav]')){if(needLogin())return;const id=el.dataset.fav;act(async()=>{const r=await POST('/api/favorites/toggle',{ref:id});if(r.on)S.favs.push(id);else S.favs=S.favs.filter(x=>x!==id);syncFav(id);toast(r.on?'Salvo nos favoritos':'Removido dos favoritos');if(CUR==='favoritos'&&$('#ov').hidden)favPage()});return}
-  if(el=t.closest('[data-follow]')){const id=el.dataset.follow;act(async()=>{const r=await POST('/api/follows/toggle',{pro:id});if(r.on)S.follows.push(id);else S.follows=S.follows.filter(x=>x!==id);$$(`[data-follow="${id}"]`).forEach(b=>{b.textContent=r.on?'Seguindo':'Seguir';b.setAttribute('aria-pressed',r.on)});toast(r.on?'Você começou a seguir':'Você deixou de seguir')});return}
+  if(el=t.closest('[data-follow]')){if(needLogin())return;const id=el.dataset.follow;
+    if(FOLLOW_BUSY.has(id))return; /* clique repetido enquanto o anterior não terminou: ignora */
+    const want=!S.follows.includes(id);FOLLOW_BUSY.add(id);
+    $$(`[data-follow="${id}"]`).forEach(b=>b.disabled=true);
+    act(async()=>{const r=await POST('/api/follows/toggle',{pro:id,on:want});
+      const had=S.follows.includes(id);
+      if(r.on&&!had){S.follows.push(id);S.fc.following++}else if(!r.on&&had){S.follows=S.follows.filter(x=>x!==id);S.fc.following=Math.max(0,S.fc.following-1)}
+      $$(`[data-follow="${id}"]`).forEach(b=>{b.textContent=r.on?'Seguindo':'Seguir';b.setAttribute('aria-pressed',r.on)});
+      $$(`[data-fcount="${id}"]`).forEach(b=>{b.textContent=r.followers});
+      $$('[data-fcount-me]').forEach(b=>{b.textContent=S.fc.following});
+      toast(r.on?'Você começou a seguir':'Você deixou de seguir')}).finally(()=>{FOLLOW_BUSY.delete(id);$$(`[data-follow="${id}"]`).forEach(b=>b.disabled=false)});return}
+  if(el=t.closest('[data-flist]')){if(needLogin())return;openFollowList(el.dataset.flist);return}
   if(el=t.closest('[data-meet]')){const id=el.dataset.meet;act(async()=>{const r=await POST(`/api/listings/${id}/interest`),k='m:'+id;S.joined=S.joined.filter(x=>x!==k);if(r.on)S.joined.push(k);toast(r.on?'Participação confirmada':'Participação cancelada');if(CUR==='network')netPage();if(!$('#ov').hidden){const it=byId(id);if(it)it.going=r.count;openItem(id)}});return}
   if(el=t.closest('[data-group]')){const id=el.dataset.group;act(async()=>{const r=await POST(`/api/groups/${id}/join`),k='g:'+id;S.joined=S.joined.filter(x=>x!==k);if(r.on)S.joined.push(k);toast(r.on?'Você entrou no grupo':'Você saiu do grupo');netPage()});return}
   if(el=t.closest('[data-interest]')){const id=el.dataset.interest;act(async()=>{const r=await POST(`/api/listings/${id}/interest`);S.interest=S.interest.filter(x=>x!==id);if(r.on)S.interest.push(id);el.textContent=r.on?'Interesse registrado':'Tenho interesse';el.setAttribute('aria-pressed',r.on);toast(r.on?'Interesse registrado':'Interesse removido')});return}

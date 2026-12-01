@@ -57,7 +57,9 @@ const GET=u=>API('GET',u),POST=(u,b)=>API('POST',u,b||{}),PUT=(u,b)=>API('PUT',u
 function applyMe(j){
   S.cfg=j.cfg||{};S.plans=j.plans||{};S.acc=j.account||null;S.setup=j.setup||null;S.reg=j.reg||null;
   S.favs=j.favs||[];S.follows=j.follows||[];S.interest=j.interest||[];S.joined=j.joined||[];S.counts=j.counts||{notif:0,msgs:0};
+  S.fc={followers:(j.counts&&j.counts.followers)||0,following:(j.counts&&j.counts.following)||0}; /* /api/counters não traz estes dois */
 }
+const FOLLOW_BUSY=new Set();
 async function loadMe(){applyMe(await GET('/api/me'))}
 async function act(fn){try{return await fn()}catch(e){toast(e.message||'Algo deu errado.');return undefined}}
 const ago=iso=>{
@@ -1238,6 +1240,7 @@ function perfilCard(a,s,pro,wk,ed){
    <span class="pcc-h">${esc(sub)}</span>
    <span class="pcc-h pcc-mail">${esc(ed?censorDoc(a.doc):censorMail(a.email))}</span>
    ${!ed&&s.bio?`<p class="pcc-bio">${esc(s.bio)}</p>`:''}
+   ${ed?'':`<div class="pcc-stats">${pro?`<button type="button" class="pcc-stat" data-flist="followers"><b>${S.fc.followers}</b> seguidores</button>`:''}<button type="button" class="pcc-stat" data-flist="following"><b data-fcount-me>${S.fc.following}</b> seguindo</button></div>`}
    ${igh?lk('https://instagram.com/'+igh,'instagram.com/'+igh):''}
    ${pro&&wad.length>=10?lk('https://wa.me/55'+wad,s.wa):''}
    ${!ed&&pro&&s.agenda?lk(s.agenda,String(s.agenda).replace(/^https?:\/\//,'').replace(/\/$/,'')):''}
@@ -1323,6 +1326,28 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pc[data-xpro]')){e.preventDefault();PP.tab='pubs';go('profissional/'+e.target.dataset.xpro)}});
 
+
+function followRow(r){
+  const sub=[r.spec,r.cidade].filter(Boolean).join(' · ');
+  const body=`${avatarHTML(r.photo,r.name)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b>${sub?`<small style="display:block;color:var(--muted)">${esc(sub)}</small>`:''}</div>`;
+  return r.pro?`<button type="button" class="row-card nrow" data-go="profissional/${esc(r.id)}" style="text-align:left;gap:12px;align-items:center">${body}</button>`:`<div class="row-card nrow" style="gap:12px;align-items:center">${body}</div>`;
+}
+async function openFollowList(kind){
+  const mine=kind==='following',title=mine?'Seguindo':'Seguidores';
+  let r;
+  try{r=await GET('/api/follows/'+(mine?'following':'followers'))}catch(e){toast(e.message||'Algo deu errado.');return}
+  const empty_=mine?'Você ainda não segue ninguém. Toque em Seguir no perfil de uma profissional.':'Ninguém seguiu você ainda.';
+  openSheet(`${closeBtn}<div class="body"><h2>${title} <small style="color:var(--muted);font-weight:500">(${r.total})</small></h2><div class="stack" id="flist">${r.items.length?r.items.map(followRow).join(''):`<p style="margin:0;color:var(--muted)">${empty_}</p>`}</div>${r.more?`<button class="btn ghost" type="button" id="flist-more" data-off="${r.items.length}" data-k="${kind}">Ver mais</button>`:''}</div>`);
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('#flist-more');if(!b)return;
+  b.disabled=true;
+  try{const r=await GET(`/api/follows/${b.dataset.k==='following'?'following':'followers'}?offset=${b.dataset.off}`);
+    $('#flist').insertAdjacentHTML('beforeend',r.items.map(followRow).join(''));
+    b.dataset.off=(+b.dataset.off)+r.items.length;if(r.more)b.disabled=false;else b.remove()}
+  catch(err){toast(err.message||'Algo deu errado.');b.disabled=false}
+});
+
 const PP={id:'',tab:'pubs'};
 const DIAS_FULL=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 const notaTxt=n=>n>=4.5?'Muito satisfeito!':n>=3.5?'Satisfeito':n>=2.5?'Pouco satisfeito':n>=1.5?'Insatisfeito':'Totalmente insatisfeito';
@@ -1345,6 +1370,7 @@ function ppCard(p){
     <h1>${esc(p.name)}${p.verified?SEAL:''}</h1>
     ${handle?`<span class="pcc-h">${esc(handle)}</span>`:''}
     <p class="pcc-bio">${esc(p.role)} · ${esc(p.city)}</p>
+    <div class="pcc-stats">${p.own?`<button type="button" class="pcc-stat" data-flist="followers"><b data-fcount="${p.id}">${p.followers||0}</b> seguidores</button>`:`<span class="pcc-stat"><b data-fcount="${p.id}">${p.followers||0}</b> seguidores</span>`}</div>
     ${link?`<a class="pcc-link" href="${esc(link[0])}" target="_blank" rel="noopener noreferrer">${LINKI}<span>${esc(link[1])}</span></a>`:''}
    </div></section>`;
 }
@@ -1679,7 +1705,18 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-back]')){if(history.length>1)history.back();else go('home');return}
   if(t.id==='ov'||t.closest('[data-close]')){closeSheet();return}
   if(el=t.closest('[data-fav]')){if(needLogin())return;const id=el.dataset.fav;act(async()=>{const r=await POST('/api/favorites/toggle',{ref:id});if(r.on)S.favs.push(id);else S.favs=S.favs.filter(x=>x!==id);syncFav(id);toast(r.on?'Salvo nos favoritos':'Removido dos favoritos');if(CUR==='favoritos'&&$('#ov').hidden)favPage()});return}
-  if(el=t.closest('[data-follow]')){const id=el.dataset.follow;act(async()=>{const r=await POST('/api/follows/toggle',{pro:id});if(r.on)S.follows.push(id);else S.follows=S.follows.filter(x=>x!==id);$$(`[data-follow="${id}"]`).forEach(b=>{b.textContent=r.on?'Seguindo':'Seguir';b.setAttribute('aria-pressed',r.on)});toast(r.on?'Você começou a seguir':'Você deixou de seguir')});return}
+  if(el=t.closest('[data-follow]')){if(needLogin())return;const id=el.dataset.follow;
+    if(FOLLOW_BUSY.has(id))return; /* clique repetido enquanto o anterior não terminou: ignora */
+    const want=!S.follows.includes(id);FOLLOW_BUSY.add(id);
+    $$(`[data-follow="${id}"]`).forEach(b=>b.disabled=true);
+    act(async()=>{const r=await POST('/api/follows/toggle',{pro:id,on:want});
+      const had=S.follows.includes(id);
+      if(r.on&&!had){S.follows.push(id);S.fc.following++}else if(!r.on&&had){S.follows=S.follows.filter(x=>x!==id);S.fc.following=Math.max(0,S.fc.following-1)}
+      $$(`[data-follow="${id}"]`).forEach(b=>{b.textContent=r.on?'Seguindo':'Seguir';b.setAttribute('aria-pressed',r.on)});
+      $$(`[data-fcount="${id}"]`).forEach(b=>{b.textContent=r.followers});
+      $$('[data-fcount-me]').forEach(b=>{b.textContent=S.fc.following});
+      toast(r.on?'Você começou a seguir':'Você deixou de seguir')}).finally(()=>{FOLLOW_BUSY.delete(id);$$(`[data-follow="${id}"]`).forEach(b=>b.disabled=false)});return}
+  if(el=t.closest('[data-flist]')){if(needLogin())return;openFollowList(el.dataset.flist);return}
   if(el=t.closest('[data-meet]')){const id=el.dataset.meet;act(async()=>{const r=await POST(`/api/listings/${id}/interest`),k='m:'+id;S.joined=S.joined.filter(x=>x!==k);if(r.on)S.joined.push(k);toast(r.on?'Participação confirmada':'Participação cancelada');if(CUR==='network')netPage();if(!$('#ov').hidden){const it=byId(id);if(it)it.going=r.count;openItem(id)}});return}
   if(el=t.closest('[data-group]')){const id=el.dataset.group;act(async()=>{const r=await POST(`/api/groups/${id}/join`),k='g:'+id;S.joined=S.joined.filter(x=>x!==k);if(r.on)S.joined.push(k);toast(r.on?'Você entrou no grupo':'Você saiu do grupo');netPage()});return}
   if(el=t.closest('[data-interest]')){const id=el.dataset.interest;act(async()=>{const r=await POST(`/api/listings/${id}/interest`);S.interest=S.interest.filter(x=>x!==id);if(r.on)S.interest.push(id);el.textContent=r.on?'Interesse registrado':'Tenho interesse';el.setAttribute('aria-pressed',r.on);toast(r.on?'Interesse registrado':'Interesse removido')});return}

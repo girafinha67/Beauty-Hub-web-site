@@ -21,6 +21,7 @@ function ppCard(p){
     <h1>${esc(p.name)}${p.verified?SEAL:''}</h1>
     ${handle?`<span class="pcc-h">${esc(handle)}</span>`:''}
     <p class="pcc-bio">${esc(p.role)} · ${esc(p.city)}</p>
+    <div class="pcc-stats">${p.own?`<button type="button" class="pcc-stat" data-flist="followers"><b data-fcount="${p.id}">${p.followers||0}</b> seguidores</button>`:`<span class="pcc-stat"><b data-fcount="${p.id}">${p.followers||0}</b> seguidores</span>`}</div>
     ${link?`<a class="pcc-link" href="${esc(link[0])}" target="_blank" rel="noopener noreferrer">${LINKI}<span>${esc(link[1])}</span></a>`:''}
    </div></section>`;
 }

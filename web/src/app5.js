@@ -448,6 +448,7 @@ function perfilCard(a,s,pro,wk,ed){
    <span class="pcc-h">${esc(sub)}</span>
    <span class="pcc-h pcc-mail">${esc(ed?censorDoc(a.doc):censorMail(a.email))}</span>
    ${!ed&&s.bio?`<p class="pcc-bio">${esc(s.bio)}</p>`:''}
+   ${ed?'':`<div class="pcc-stats">${pro?`<button type="button" class="pcc-stat" data-flist="followers"><b>${S.fc.followers}</b> seguidores</button>`:''}<button type="button" class="pcc-stat" data-flist="following"><b data-fcount-me>${S.fc.following}</b> seguindo</button></div>`}
    ${igh?lk('https://instagram.com/'+igh,'instagram.com/'+igh):''}
    ${pro&&wad.length>=10?lk('https://wa.me/55'+wad,s.wa):''}
    ${!ed&&pro&&s.agenda?lk(s.agenda,String(s.agenda).replace(/^https?:\/\//,'').replace(/\/$/,'')):''}
@@ -534,3 +535,26 @@ document.addEventListener('change',e=>{
  if(d.px==='mesmo'){P.mesmo=t.checked;setupPage(true)}
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pc[data-xpro]')){e.preventDefault();PP.tab='pubs';go('profissional/'+e.target.dataset.xpro)}});
+
+
+/* ===== Seguidores: lista de quem segue / de quem você segue ===== */
+function followRow(r){
+  const sub=[r.spec,r.cidade].filter(Boolean).join(' · ');
+  const body=`${avatarHTML(r.photo,r.name)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b>${sub?`<small style="display:block;color:var(--muted)">${esc(sub)}</small>`:''}</div>`;
+  return r.pro?`<button type="button" class="row-card nrow" data-go="profissional/${esc(r.id)}" style="text-align:left;gap:12px;align-items:center">${body}</button>`:`<div class="row-card nrow" style="gap:12px;align-items:center">${body}</div>`;
+}
+async function openFollowList(kind){
+  const mine=kind==='following',title=mine?'Seguindo':'Seguidores';
+  let r;
+  try{r=await GET('/api/follows/'+(mine?'following':'followers'))}catch(e){toast(e.message||'Algo deu errado.');return}
+  const empty_=mine?'Você ainda não segue ninguém. Toque em Seguir no perfil de uma profissional.':'Ninguém seguiu você ainda.';
+  openSheet(`${closeBtn}<div class="body"><h2>${title} <small style="color:var(--muted);font-weight:500">(${r.total})</small></h2><div class="stack" id="flist">${r.items.length?r.items.map(followRow).join(''):`<p style="margin:0;color:var(--muted)">${empty_}</p>`}</div>${r.more?`<button class="btn ghost" type="button" id="flist-more" data-off="${r.items.length}" data-k="${kind}">Ver mais</button>`:''}</div>`);
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('#flist-more');if(!b)return;
+  b.disabled=true;
+  try{const r=await GET(`/api/follows/${b.dataset.k==='following'?'following':'followers'}?offset=${b.dataset.off}`);
+    $('#flist').insertAdjacentHTML('beforeend',r.items.map(followRow).join(''));
+    b.dataset.off=(+b.dataset.off)+r.items.length;if(r.more)b.disabled=false;else b.remove()}
+  catch(err){toast(err.message||'Algo deu errado.');b.disabled=false}
+});

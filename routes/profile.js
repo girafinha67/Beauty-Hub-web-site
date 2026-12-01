@@ -157,17 +157,51 @@ R.post('/api/favorites/toggle', { auth: true }, async ctx => {
   return { on: !had };
 });
 
+/* ---------- seguidores ---------- */
+const followLimit = require('../lib/security').limiter(40, 6e4, 'follow-toggle');
+const followCount = async id => Number((await D.one('SELECT COUNT(*) AS n FROM follows WHERE pro_id=?', id)).n);
+
+/* Seguir / deixar de seguir. O site manda o estado que quer (on: true/false), então um clique repetido não vira "liga e desliga".
+   O aviso "começou a seguir você" sai UMA vez por par (follow_notes): seguir e largar várias vezes não enche as notificações. */
 R.post('/api/follows/toggle', { auth: true }, async ctx => {
   const m = String(ctx.body.pro || '').match(/^p(\d+)$/);
   if (!m) throw new HttpError(400, 'Perfil inválido.');
   const id = +m[1];
   if (id === ctx.account.id) throw new HttpError(400, 'Você não pode seguir o próprio perfil.');
+  if (!(await followLimit(String(ctx.account.id)))) throw new HttpError(429, 'Muitas ações seguidas. Espere um instante e tente de novo.');
   const target = await D.one('SELECT * FROM accounts WHERE id=?', id);
   if (!target || !D.isProAcc(target)) throw new HttpError(404, 'Perfil não encontrado.');
-  const had = await D.one('SELECT 1 FROM follows WHERE account_id=? AND pro_id=?', ctx.account.id, id);
-  if (had) await D.run('DELETE FROM follows WHERE account_id=? AND pro_id=?', ctx.account.id, id);
-  else { await D.run('INSERT INTO follows(account_id,pro_id) VALUES(?,?) ON CONFLICT DO NOTHING', ctx.account.id, id); await D.notify(id, 'follow', `${ctx.account.nome.split(' ')[0]} começou a seguir você.`); }
-  return { on: !had };
+  const had = !!(await D.one('SELECT 1 FROM follows WHERE account_id=? AND pro_id=?', ctx.account.id, id));
+  const on = typeof ctx.body.on === 'boolean' ? ctx.body.on : !had;
+  if (on && !had) {
+    const ins = await D.run('INSERT INTO follows(account_id,pro_id,created_at) VALUES(?,?,?) ON CONFLICT DO NOTHING', ctx.account.id, id, D.now());
+    if (ins.changes) {
+      const first = await D.run('INSERT INTO follow_notes(account_id,pro_id,at) VALUES(?,?,?) ON CONFLICT DO NOTHING', ctx.account.id, id, D.now());
+      if (first.changes) await D.notify(id, 'follow', `${ctx.account.nome.split(' ')[0]} começou a seguir você.`, 'meu-perfil');
+    }
+  } else if (!on && had) await D.run('DELETE FROM follows WHERE account_id=? AND pro_id=?', ctx.account.id, id);
+  return { on, followers: await followCount(id) };
+});
+
+const personRow = r => ({ id: 'p' + r.id, name: (r.nome_prof || r.nome || '').trim(), photo: r.photo || '', pro: D.isProAcc(r) ? 1 : 0, spec: r.spec || '', cidade: r.cidade ? r.cidade + (r.uf ? ' - ' + r.uf : '') : '', at: r.at || '' });
+const PERSON_COLS = 'a.id, a.nome, a.obj, a.papel, s.nome_prof, s.photo, s.spec, s.cidade, s.uf, f.created_at AS at';
+
+/* Quem segue VOCÊ (só a própria profissional vê a lista; o número aparece para todo mundo no perfil). */
+R.get('/api/follows/followers', { auth: true }, async ctx => {
+  const me = ctx.account;
+  const offset = Math.max(0, parseInt(ctx.query.offset, 10) || 0), limit = 30;
+  const rows = await D.all(`SELECT ${PERSON_COLS} FROM follows f JOIN accounts a ON a.id=f.account_id LEFT JOIN setups s ON s.account_id=a.id
+    WHERE f.pro_id=? ORDER BY f.created_at DESC, f.account_id DESC LIMIT ? OFFSET ?`, me.id, limit + 1, offset);
+  return { items: rows.slice(0, limit).map(personRow), more: rows.length > limit, total: await followCount(me.id) };
+});
+
+/* Quem VOCÊ segue. */
+R.get('/api/follows/following', { auth: true }, async ctx => {
+  const me = ctx.account;
+  const offset = Math.max(0, parseInt(ctx.query.offset, 10) || 0), limit = 30;
+  const rows = await D.all(`SELECT ${PERSON_COLS} FROM follows f JOIN accounts a ON a.id=f.pro_id LEFT JOIN setups s ON s.account_id=a.id
+    WHERE f.account_id=? ORDER BY f.created_at DESC, f.pro_id DESC LIMIT ? OFFSET ?`, me.id, limit + 1, offset);
+  return { items: rows.slice(0, limit).map(personRow), more: rows.length > limit, total: Number((await D.one('SELECT COUNT(*) AS n FROM follows WHERE account_id=?', me.id)).n) };
 });
 
 /* ---------- notificações ---------- */

@@ -30,7 +30,9 @@ const GET=u=>API('GET',u),POST=(u,b)=>API('POST',u,b||{}),PUT=(u,b)=>API('PUT',u
 function applyMe(j){
   S.cfg=j.cfg||{};S.plans=j.plans||{};S.acc=j.account||null;S.setup=j.setup||null;S.reg=j.reg||null;
   S.favs=j.favs||[];S.follows=j.follows||[];S.interest=j.interest||[];S.joined=j.joined||[];S.counts=j.counts||{notif:0,msgs:0};
+  S.fc={followers:(j.counts&&j.counts.followers)||0,following:(j.counts&&j.counts.following)||0}; /* /api/counters não traz estes dois */
 }
+const FOLLOW_BUSY=new Set();
 async function loadMe(){applyMe(await GET('/api/me'))}
 /* roda uma ação de interface e mostra o erro em aviso, sem quebrar a tela */
 async function act(fn){try{return await fn()}catch(e){toast(e.message||'Algo deu errado.');return undefined}}

@@ -374,11 +374,15 @@ O login social é real: o navegador vai ao Google/Apple, volta com um código, e
 - Se um provedor não estiver configurado, o botão continua na tela e avisa que ainda não está ativado.
 - Teste: `test/oauth.test.js` usa um provedor simulado e cobre criação de conta, reentrada, vínculo por e-mail, state/cookie/nonce/assinatura adulterados, Apple via POST de outro site e exclusão de conta sem senha.
 
-## Hospedar na Vercel (v2.9.1)
+## Hospedar na Vercel (v2.9.2) — passo a passo com Supabase
 
-O site foi pensado para servidor sempre ligado (Render/Docker, `render.yaml`). A Vercel só roda funções temporárias, então precisa de:
-- `api/index.js` + `vercel.json` (já incluídos): a Vercel passa a chamar o site como função. Sem eles aparecia `500 FUNCTION_INVOCATION_FAILED`.
-- **`DATABASE_URL` (PostgreSQL, ex.: Supabase "connection pooling"/porta 6543)**. Sem isso os dados ficam em disco temporário e **somem**.
-- **Fotos**: `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` etc. (veja "Imagens no R2"); o disco da Vercel não guarda arquivos. Limite da Vercel: 4,5 MB por envio.
-- Variáveis no painel: `BASE_URL` (endereço público com https), `OAUTH_STATE_SECRET`, `CRON_SECRET` (qualquer texto longo; a rotina diária `/api/cron` usa), e as do Google/Apple/e-mail/Mercado Pago.
-- Se der erro: Vercel → Deployments → Logs → procure `[vercel] falha ao iniciar`.
+O site foi pensado para servidor sempre ligado (Render/Docker). Na Vercel ele roda como função (`api/index.js` + `vercel.json`, já incluídos) e precisa de banco e armazenamento externos. O Supabase serve para os dois.
+
+1. **Banco:** Supabase → Project Settings → Database → Connection string → **Transaction pooler** (porta 6543; a Vercel só tem IPv4, então não use a conexão direta). Copie a URL, troque `[YOUR-PASSWORD]` pela senha. Essa é a `DATABASE_URL`. As tabelas são criadas sozinhas na primeira visita.
+2. **Fotos:** Supabase → Storage → crie um bucket (ex.: `uploads`, pode ser privado) → Settings → S3 Connection: gere o *Access key*. No `.env`/Vercel:
+   `S3_ENDPOINT` (o "Endpoint" mostrado, termina em `/storage/v1/s3`), `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (a região do projeto, ex.: `sa-east-1`).
+3. **Vercel → Settings → Environment Variables:** `DATABASE_URL`, as `S3_*`, `BASE_URL` (endereço público, com https), `OAUTH_STATE_SECRET`, `CRON_SECRET` (texto longo; usado pela rotina diária `/api/cron`), `NODE_ENV=production`, e as do Google/Apple, e-mail (Resend) e Mercado Pago.
+4. **Redeploy.** Abra `https://SEU-SITE/api/health` (deve mostrar `{"ok":true}`) e depois o site.
+5. Dar certo ou não: Vercel → Deployments → Logs, procure `[vercel] falha ao iniciar`. Sem `DATABASE_URL` os dados ficam em disco temporário e **somem**.
+
+Limites da Vercel: 4,5 MB por envio (fotos grandes serão recusadas) e a rotina diária roda 1x ao dia (plano grátis).

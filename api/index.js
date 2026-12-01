@@ -4,6 +4,12 @@
 process.env.NODE_ENV = process.env.NODE_ENV || 'production';
 process.env.TRUST_PROXY = process.env.TRUST_PROXY || '1';
 if (!process.env.DATABASE_URL) process.env.DATA_DIR = process.env.DATA_DIR || '/tmp/beautyhub'; // só para não quebrar sem banco: os dados somem a cada reinício
+if (process.env.DATABASE_URL) {
+  // Supabase/PgBouncer: certificado do pooler não está na lista do Node (PG_SSL=require aceita) e "sslmode" na URL sobrescreveria isso.
+  process.env.DATABASE_URL = process.env.DATABASE_URL.replace(/([?&])(sslmode|pgbouncer)=[^&]*&?/g, '$1').replace(/[?&]$/, '');
+  process.env.PG_SSL = process.env.PG_SSL || 'require';
+  process.env.PG_POOL_MAX = process.env.PG_POOL_MAX || '3'; // cada instância da Vercel abre o seu próprio pool: poucas conexões por instância
+}
 const cfg = require('../lib/config');
 const { handler } = require('../lib/http');
 ['auth', 'oauth', 'profile', 'pros', 'booking', 'chat', 'community', 'registration', 'posts', 'services', 'admin', 'misc'].forEach(r => require('../routes/' + r));

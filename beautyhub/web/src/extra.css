@@ -291,3 +291,22 @@ button.pcc-stat:hover{color:#000}
 .hdr .wrap:has(.hdr-page) .nav button{padding-left:8px;padding-right:8px;letter-spacing:.08em}
 .hdr .wrap:has(.hdr-page) .hdr-page{margin-left:0;padding-left:14px;letter-spacing:.12em;font-size:12px}
 @media (max-width:1279px){.hdr-page{display:none}}
+
+/* ===== Perfil da profissional: botões com respiro (antes ficavam colados nos cartões e uns nos outros) ===== */
+.pp .pp-info{gap:16px;margin-bottom:22px}
+.pp .row-actions{gap:14px;margin:0 0 26px}
+.pp .row-actions .btn{min-height:46px}
+.pp .pp-tabs{margin-top:4px}
+@media (max-width:560px){.pp .row-actions{gap:12px}}
+
+/* ===== v2.10.7 — celular: cartão de perfil ocupa a largura toda, colado na barra, sem bordas nem cantos arredondados (todos os perfis) ===== */
+html[data-dev="m"] .app .pcc,html[data-dev="m"] .app .pcc.bh{max-width:none;width:auto;margin:0 -20px 22px;border-radius:0;box-shadow:none;border:0}
+html[data-dev="m"] .app .pcc-cover,html[data-dev="m"] .app .pcc.bh .pcc-cover{border-radius:0}
+@media (max-width:380px){html[data-dev="m"] .app .pcc,html[data-dev="m"] .app .pcc.bh{margin-left:-16px;margin-right:-16px}}
+html[data-dev="m"] .app .ap-top+main>.pcc:first-child,html[data-dev="m"] .app .ap-top~main>.pcc:first-child{margin-top:0}
+
+/* ===== v2.10.7 — perfil da profissional: mais espaço entre Valores/Localização e os botões, e entre os próprios botões ===== */
+.wrap.pp .pp-info{margin-bottom:28px!important}
+.wrap.pp .row-actions{gap:18px!important;margin:0 0 30px!important}
+.wrap.pp .row-actions .btn{min-height:48px}
+@media (max-width:560px){.wrap.pp .row-actions{gap:18px!important}}

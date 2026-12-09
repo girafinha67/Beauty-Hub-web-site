@@ -2,26 +2,37 @@
 (()=>{
   const root=document.documentElement,app=document.getElementById('app');
   const calm=matchMedia('(prefers-reduced-motion:reduce)');
+  /* --- aparelho fraco: o vidro líquido (desfoque do fundo) é o efeito mais pesado, então sai sozinho --- */
+  const cores=navigator.hardwareConcurrency||8, mem=navigator.deviceMemory||8, net=navigator.connection||{};
+  const weak=cores<=4||mem<=4||!!net.saveData||/(^|-)(2g|3g)$/.test(net.effectiveType||''); /* poucos núcleos, pouca memória, economia de dados ou rede lenta */
+  let pref='';try{const q=new URLSearchParams(location.search).get('fx');if(q==='lite'||q==='full'||q==='auto')localStorage.setItem('bh-fx',q==='auto'?'':q);pref=localStorage.getItem('bh-fx')||''}catch(e){}
+  /* pref: 'full' = a pessoa quis o visual completo (?fx=full) · 'lite' = modo leve (?fx=lite, ou o teste de fluidez abaixo) · '' = automático (?fx=auto) */
+  if(pref!=='full'&&(weak||pref==='lite'||calm.matches))root.classList.add('fx-lite');
   if(calm.matches)return; /* quem pediu menos movimento fica sem nada disto (o CSS também respeita) */
-  const lite=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=2; /* aparelho simples: sem brilho de ponteiro e com menos vidro */
-  let saved='';try{saved=localStorage.getItem('bh-fx')||''}catch(e){}
-  if(lite||saved==='lite')root.classList.add('fx-lite');
   root.classList.add('fx-on');
 
-  /* --- sonda de fluidez: mede os quadros logo após a abertura; se o aparelho não segura ~50 fps, passa para o modo leve (e lembra) --- */
-  if(!root.classList.contains('fx-lite')&&'requestAnimationFrame' in window){
-    const probe=()=>{
-      const ds=[];let last=0,n=0;
+  /* --- teste de fluidez com vidro de verdade: anima um vidro desfocado por ~0,7 s e mede os quadros; abaixo de ~45 fps liga o modo leve e lembra --- */
+  if(!root.classList.contains('fx-lite')&&pref!=='full'&&'requestAnimationFrame' in window){
+    const stress=()=>{
+      if(document.hidden)return setTimeout(stress,3000); /* aba em segundo plano mede errado: tenta depois */
+      const box=document.createElement('div');
+      box.setAttribute('aria-hidden','true');
+      box.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;overflow:hidden;opacity:.02';
+      const bg=document.createElement('div');bg.style.cssText='position:absolute;inset:-20%;background:conic-gradient(#f0a,#0af,#fa0,#f0a);will-change:transform';
+      const gl=document.createElement('div');gl.style.cssText='position:absolute;left:10%;top:10%;width:80%;height:80%;border-radius:32px;-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8)';
+      box.append(bg,gl);document.body.appendChild(box);
+      try{bg.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:700})}catch(e){}
+      const ds=[],t0=performance.now();let last=0;
       const tick=t=>{
-        if(document.hidden){return setTimeout(probe,3000)} /* aba em segundo plano mede errado: tenta depois */
         if(last)ds.push(t-last);last=t;
-        if(++n<70)return requestAnimationFrame(tick);
-        ds.sort((a,b)=>a-b);const med=ds[Math.floor(ds.length/2)]||16;
-        if(med>20){root.classList.add('fx-lite');try{localStorage.setItem('bh-fx','lite')}catch(e){}}
+        if(t-t0<700)return requestAnimationFrame(tick);
+        box.remove();ds.sort((x,y)=>x-y);
+        const p75=ds[Math.floor(ds.length*.75)]||16;
+        if(p75>22){root.classList.add('fx-lite');try{localStorage.setItem('bh-fx','lite')}catch(e){}}
       };
       requestAnimationFrame(tick);
     };
-    addEventListener('load',()=>setTimeout(probe,1200),{once:true});
+    addEventListener('load',()=>setTimeout(stress,1200),{once:true});
   }
 
   /* --- revelar ao rolar: blocos que não são listas (as listas já entram em sequência pelo CSS) --- */
@@ -101,7 +112,7 @@
   },{passive:true});
 
   /* --- brilho de vidro que acompanha o ponteiro/dedo --- */
-  if(!lite&&matchMedia('(hover:hover) and (pointer:fine)').matches){
+  if(!root.classList.contains('fx-lite')&&matchMedia('(hover:hover) and (pointer:fine)').matches){
     const GLOW='.btn,.hdr,.ap-top,.pcc-cover,.pcc-btn,.pc,.tile';
     let raf=0,px=0,py=0,pt=null;
     const paint=()=>{raf=0;if(!pt)return;const r=pt.getBoundingClientRect();pt.style.setProperty('--mx',(px-r.left)+'px');pt.style.setProperty('--my',(py-r.top)+'px');pt.style.setProperty('--ma','1')};
@@ -117,7 +128,7 @@
   }
 
   /* --- inclinação leve do cartão de perfil (só com mouse) --- */
-  if(matchMedia('(hover:hover)').matches&&!lite){
+  if(matchMedia('(hover:hover)').matches&&!root.classList.contains('fx-lite')){
     let card=null,rf=0,ex=0,ey=0;
     const tilt=()=>{rf=0;if(!card)return;const r=card.getBoundingClientRect(),x=(ex-r.left)/r.width-.5,y=(ey-r.top)/r.height-.5;
       card.style.transform=`perspective(900px) rotateX(${(-y*4).toFixed(2)}deg) rotateY(${(x*5).toFixed(2)}deg)`};

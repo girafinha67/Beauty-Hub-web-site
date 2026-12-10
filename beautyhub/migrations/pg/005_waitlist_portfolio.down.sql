@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS waitlist;
+ALTER TABLE photos DROP COLUMN IF EXISTS service_id;

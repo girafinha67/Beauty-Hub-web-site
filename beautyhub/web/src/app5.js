@@ -160,7 +160,7 @@ function readBanner(f){
 function readPhoto(f){
  if(!f)return;
  act(async()=>{
-  const b=await prepImage(f,{square:640});
+  const b=await prepImage(f,{square:400});
   const r=await API('POST','/api/me/photo',b,true);
   if(P)P.photo=r.photo;if(S.setup)S.setup.photo=r.photo;if(CUR==='perfil')perfilPage();else setupPage(true);toast('Foto atualizada')});
 }

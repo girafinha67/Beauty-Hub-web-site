@@ -97,7 +97,7 @@ async function prepImage(file,o={}){
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(src,sx,sy,sw,sh,0,0,W,H);
   if(src.close)src.close();
-  const lim=o.limit||1.5*1024*1024;let b=null;
+  const lim=o.limit||900*1024;let b=null;
   for(const q of [.85,.75,.62,.5]){
     b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
     if(!b)throw new Error('Não consegui preparar a imagem.');
@@ -967,7 +967,7 @@ function readBanner(f){
 function readPhoto(f){
  if(!f)return;
  act(async()=>{
-  const b=await prepImage(f,{square:640});
+  const b=await prepImage(f,{square:400});
   const r=await API('POST','/api/me/photo',b,true);
   if(P)P.photo=r.photo;if(S.setup)S.setup.photo=r.photo;if(CUR==='perfil')perfilPage();else setupPage(true);toast('Foto atualizada')});
 }
@@ -1537,7 +1537,7 @@ document.addEventListener('click',e=>{
     (async()=>{
       try{
         const body={texto};
-        if(EP.file)body.foto=await blobB64(await prepImage(EP.file,{max:1600}));else if(EP.quitar)body.quitarFoto=true;
+        if(EP.file)body.foto=await blobB64(await prepImage(EP.file,{max:1280}));else if(EP.quitar)body.quitarFoto=true;
         await API('PUT','/api/me/posts/'+EP.id,JSON.stringify(body),true,'application/json');
         toast('Publicação atualizada');closeSheet();if(CUR==='perfil')perfilPage();else meuPerfil();
       }catch(er){pubErr('#ep-e',er.message||'Não consegui salvar. Tente de novo.');el.disabled=false;el.textContent='Salvar'}
@@ -1552,7 +1552,7 @@ document.addEventListener('click',e=>{
     (async()=>{
       try{
         const body={texto:txt,k:PF.k};
-        if(f)body.foto=await blobB64(await prepImage(f,{max:1600}));
+        if(f)body.foto=await blobB64(await prepImage(f,{max:1280}));
         await API('POST','/api/me/posts',JSON.stringify(body),true,'application/json',3); /* repete com a mesma chave se a rede cair: não duplica */
         pubReset();toast('Publicado!');closeSheet();if(CUR==='perfil')perfilPage();else meuPerfil();
       }catch(er){pubErr('#np-e',er.message||'Não consegui publicar. Tente de novo.');el.disabled=false;el.textContent='Publicar'}
@@ -1844,7 +1844,7 @@ document.addEventListener('change',e=>{
   }
   if(t.type==='file'&&d.galadd!==undefined){
     const f=t.files[0];if(!f)return;t.value='';
-    act(async()=>{const b=await prepImage(f,{max:1600});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
+    act(async()=>{const b=await prepImage(f,{max:1280});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
   }
 });
 document.addEventListener('submit',e=>{

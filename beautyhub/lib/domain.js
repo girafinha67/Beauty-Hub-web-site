@@ -116,7 +116,7 @@ const LISTING_SQL = `SELECT l.*, COALESCE(r.nome, a.nome) AS "byName",
 
 /* ---------- upload de imagens ---------- */
 /* Confere o conteúdo real (não a extensão), remove EXIF/GPS, otimiza (se o sharp estiver instalado) e grava no armazenamento (disco local ou bucket). */
-async function saveImage(buf) {
+async function saveImage(buf, kind) {
   if (!Buffer.isBuffer(buf) || !buf.length) throw new HttpError(400, 'Envie uma imagem.');
   if (buf.length > 6 * 1024 * 1024) throw new HttpError(413, 'A imagem passa de 6 MB.');
   const r = images.sanitize(buf);
@@ -124,10 +124,10 @@ async function saveImage(buf) {
   if (r.error) throw new HttpError(415, 'Imagem inválida ou corrompida. Tente outra foto.');
   let out = r;
   if (cfg.imageOptimize) {
-    const o = await images.optimize(r.buf);
+    const o = await images.optimize(r.buf, kind);
     if (o && o.error === 'toolarge') throw new HttpError(413, 'A imagem tem pixels demais. Reduza a resolução e tente de novo.');
     if (o && o.error) throw new HttpError(415, 'Imagem inválida ou corrompida. Tente outra foto.');
-    if (o && o.buf.length < r.buf.length) out = o; // só troca se ficar menor
+    if (o && (o.buf.length < r.buf.length || Math.max(o.width, o.height) > images.preset(kind).px)) out = o; // troca se ficar menor ou se passar do tamanho do uso
   }
   const name = crypto.randomBytes(16).toString('hex') + '.' + out.ext;
   try { await storage.put(name, out.buf, out.ext); }

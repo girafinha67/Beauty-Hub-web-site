@@ -177,7 +177,7 @@ document.addEventListener('change',e=>{
   }
   if(t.type==='file'&&d.galadd!==undefined){
     const f=t.files[0];if(!f)return;t.value='';
-    act(async()=>{const b=await prepImage(f,{max:1600});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
+    act(async()=>{const b=await prepImage(f,{max:1280});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
   }
 });
 document.addEventListener('submit',e=>{

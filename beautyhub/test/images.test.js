@@ -45,7 +45,7 @@ test('fim a fim: upload grande é salvo otimizado; upload corrompido recebe 415;
     const big = await photo(3500, 2500, 'jpeg', { quality: 92 });
     const r = await c.raw('/api/me/photo', big); assert.equal(r.status, 200); assert.match(r.body.photo, /\.webp$/);
     const got = Buffer.from(await (await fetch(T.base + r.body.photo)).arrayBuffer()); assert.ok(got.length < big.length / 3);
-    assert.equal((await sharp(got).metadata()).width, 1600);
+    assert.equal((await sharp(got).metadata()).width, 400, 'foto de perfil sai com no máximo 400 px');
     assert.equal((await c.raw('/api/me/photo', Buffer.concat([big.subarray(0, 400), Buffer.alloc(2000, 1)]))).status, 415);
     const bomb = await sharp({ create: { width: 9000, height: 9000, channels: 3, background: '#000' } }).png({ compressionLevel: 9 }).toBuffer();
     assert.equal((await c.raw('/api/me/photo', bomb)).status, 413);

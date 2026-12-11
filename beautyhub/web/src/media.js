@@ -20,7 +20,7 @@ async function prepImage(file,o={}){
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(src,sx,sy,sw,sh,0,0,W,H);
   if(src.close)src.close();
-  const lim=o.limit||1.5*1024*1024;let b=null;
+  const lim=o.limit||900*1024;let b=null;
   for(const q of [.85,.75,.62,.5]){
     b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
     if(!b)throw new Error('Não consegui preparar a imagem.');

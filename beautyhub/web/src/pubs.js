@@ -129,7 +129,7 @@ document.addEventListener('click',e=>{
     (async()=>{
       try{
         const body={texto};
-        if(EP.file)body.foto=await blobB64(await prepImage(EP.file,{max:1600}));else if(EP.quitar)body.quitarFoto=true;
+        if(EP.file)body.foto=await blobB64(await prepImage(EP.file,{max:1280}));else if(EP.quitar)body.quitarFoto=true;
         await API('PUT','/api/me/posts/'+EP.id,JSON.stringify(body),true,'application/json');
         toast('Publicação atualizada');closeSheet();if(CUR==='perfil')perfilPage();else meuPerfil();
       }catch(er){pubErr('#ep-e',er.message||'Não consegui salvar. Tente de novo.');el.disabled=false;el.textContent='Salvar'}
@@ -144,7 +144,7 @@ document.addEventListener('click',e=>{
     (async()=>{
       try{
         const body={texto:txt,k:PF.k};
-        if(f)body.foto=await blobB64(await prepImage(f,{max:1600}));
+        if(f)body.foto=await blobB64(await prepImage(f,{max:1280}));
         await API('POST','/api/me/posts',JSON.stringify(body),true,'application/json',3); /* repete com a mesma chave se a rede cair: não duplica */
         pubReset();toast('Publicado!');closeSheet();if(CUR==='perfil')perfilPage();else meuPerfil();
       }catch(er){pubErr('#np-e',er.message||'Não consegui publicar. Tente de novo.');el.disabled=false;el.textContent='Publicar'}

@@ -429,3 +429,7 @@ Sem essas variáveis, a mensagem só aparece no log do servidor. Na tela *Agenda
 - Não existe senha "coringa": só quem já está logada como administradora cria e entra nas contas demo, e a conta demo tem senha aleatória que ninguém conhece. A sessão da administradora fica num cookie `bh_demo_back` (8 h, HttpOnly) só para o botão "Voltar".
 - Contas demo (e-mail `demo-<categoria>-<id>@demo.hasbeauty.invalid`) não aparecem na busca nem nas listas públicas. O botão "Apagar contas de demonstração" remove todas (e as fotos).
 - Teste: `test/demo.test.js`. O cliente de teste (`test/helpers.js`) agora guarda vários cookies, como o navegador.
+
+## v2.13.1
+
+- Abas em carrossel (painel administrativo, Meu perfil, perfil público): sem vidro, sombra nem animação enquanto rolam; os botões não encolhem nem se sobrepõem, e a aba escolhida fica centralizada na fileira.

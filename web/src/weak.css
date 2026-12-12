@@ -41,3 +41,9 @@ html[data-dev="d"] .tile .tl{font-size:12.5px}
 .demo-bar button{flex:none;border:0;border-radius:999px;background:#fff;color:#381126;padding:8px 14px;font-weight:600;font-size:12.5px;min-height:36px}
 html[data-dev="d"] .demo-bar{bottom:24px}
 .demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+
+/* ---------- abas em carrossel (painel, perfil, publicações): sem vidro nem animação enquanto rolam ---------- */
+.tabs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--surface,#fff)!important;box-shadow:none!important;border:1px solid var(--line);
+ scroll-snap-type:x proximity;scroll-padding-inline:12px;isolation:isolate}
+.tabs button{position:relative;flex:none;min-width:max-content;scroll-snap-align:center;animation:none!important;transition:background-color .2s,color .2s!important;box-shadow:none!important;transform:none!important}
+.tabs button[aria-selected="true"]{background:linear-gradient(145deg,#5A1F3E,#381126)!important;color:#fff!important}

@@ -140,3 +140,8 @@
     document.documentElement.addEventListener('mouseleave',()=>{if(card){card.style.transform='';card.classList.remove('fx-tilt');card=null}});
   }
 })();
+
+/* abas em carrossel: depois de cada tela montada, a aba escolhida fica visível no meio da fileira (sem mexer na página) */
+(()=>{const app=document.getElementById('app');if(!app||!window.MutationObserver)return;let q=0;
+  const fix=()=>{q=0;app.querySelectorAll('.tabs').forEach(t=>{const a=t.querySelector('[aria-selected="true"]');if(a&&t.scrollWidth>t.clientWidth+2&&(a.offsetLeft<t.scrollLeft||a.offsetLeft+a.offsetWidth>t.scrollLeft+t.clientWidth))t.scrollLeft=Math.max(0,a.offsetLeft-(t.clientWidth-a.offsetWidth)/2)})};
+  new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(app,{childList:true,subtree:true});fix()})();

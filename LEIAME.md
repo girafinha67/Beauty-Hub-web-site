@@ -437,3 +437,8 @@ Sem essas variáveis, a mensagem só aparece no log do servidor. Na tela *Agenda
 ## v2.13.2
 
 - Regra geral para toda fileira de botões que rola para o lado (abas, ordenar, filtros): botões de tamanho fixo, sem encolher, sem sobrepor, sem vidro/animação/escala ao tocar (`web/src/weak.css`).
+
+## v2.13.3
+
+- Corrige "Rota não encontrada." no site da Vercel: `api/index.js` não carregava as rotas novas (`stats`, `waitlist`, `demo`). Agora as duas entradas (Vercel e servidor comum) carregam a mesma lista, e `test/rotas-entradas.test.js` falha se uma ficar diferente da outra.
+- Vercel: as rotinas (lembretes, pedido de avaliação, fila de espera) só rodam quando `/api/cron` é chamado. O plano grátis da Vercel chama 1 vez por dia (09:00). Para rodar a cada 10 min, agende uma chamada externa (por exemplo cron-job.org) para `https://SEU-SITE/api/cron` com o cabeçalho `Authorization: Bearer <CRON_SECRET>` e defina `CRON_SECRET` na Vercel.

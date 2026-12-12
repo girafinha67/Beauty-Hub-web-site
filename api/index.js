@@ -19,7 +19,7 @@ let handler = null, ready = null;
 const boot = () => ready || (ready = (async () => {
   if (process.env.VERCEL && !process.env.DATABASE_URL) throw new Error('DATABASE_URL não está definida. Na Vercel o site precisa de um PostgreSQL (ex.: Supabase).');
   ({ handler } = require('../lib/http'));
-  ['auth', 'oauth', 'profile', 'pros', 'booking', 'chat', 'community', 'registration', 'posts', 'services', 'admin', 'misc'].forEach(r => require('../routes/' + r));
+  ['auth', 'oauth', 'profile', 'pros', 'booking', 'chat', 'community', 'registration', 'posts', 'services', 'admin', 'misc', 'stats', 'waitlist', 'demo'].forEach(r => require('../routes/' + r));
   await require('../lib/db').init();     // cria/atualiza as tabelas (migrações)
   await require('../lib/redis').init();
   require('../lib/cache').start();

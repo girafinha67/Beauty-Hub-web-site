@@ -17,7 +17,7 @@ const strip = p => { const { canReview, galeria, boost, ...o } = p; return o; };
 const proId = s => { const m = String(s).match(/^p(\d+)$/); if (!m) throw new HttpError(404, 'Profissional não encontrada.'); return +m[1]; };
 
 async function visibleListings(extra = '', ...params) {
-  return await D.all(`${D.LISTING_SQL} WHERE l.status='aprovado' AND l.hidden=0 ${extra}`, ...params);
+  return await D.all(`${D.LISTING_SQL} WHERE l.status='aprovado' AND l.hidden=0 AND a.email NOT LIKE '%@demo.hasbeauty.invalid' ${extra}`, ...params);
 }
 
 R.get('/api/pros', { cache: 5000 }, async ctx => {

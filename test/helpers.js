@@ -7,13 +7,13 @@ module.exports.boot = async () => {
   const server = await start(0);
   const base = 'http://127.0.0.1:' + server.address().port;
   const client = () => {
-    let cookie = '';
+    const jar = new Map(); /* vários cookies, como o navegador */
     const call = async (method, url, body, raw) => {
-      const h = { 'X-BH': '1', ...(cookie ? { Cookie: cookie } : {}) };
+      const h = { 'X-BH': '1', ...(jar.size ? { Cookie: [...jar].map(([k, v]) => k + '=' + v).join('; ') } : {}) };
       if (body && !raw) h['Content-Type'] = 'application/json';
       const r = await fetch(base + url, { method, headers: h, body: raw ? body : body ? JSON.stringify(body) : undefined });
       const sc = r.headers.getSetCookie();
-      if (sc.length) { const v = sc[0].split(';')[0]; cookie = v.endsWith('=') ? '' : v; }
+      for (const c of sc) { const [k, v = ''] = c.split(';')[0].split('='); if (v) jar.set(k.trim(), v); else jar.delete(k.trim()); }
       let j = null; try { j = await r.json(); } catch {}
       return { status: r.status, body: j };
     };

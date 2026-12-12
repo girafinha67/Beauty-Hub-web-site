@@ -99,7 +99,7 @@ R.put('/api/me/contacts', { auth: true }, async ctx => {
 
 /* ---------- fotos ---------- */
 R.post('/api/me/photo', { auth: true, raw: true }, async ctx => {
-  const url = await D.saveImage(ctx.body, 'avatar');
+  const url = await D.saveImage(ctx.body);
   await D.run('INSERT INTO setups(account_id) VALUES(?) ON CONFLICT(account_id) DO NOTHING', ctx.account.id);
   const old = (await D.one('SELECT photo FROM setups WHERE account_id=?', ctx.account.id)).photo;
   await D.run('UPDATE setups SET photo=? WHERE account_id=?', url, ctx.account.id);
@@ -109,7 +109,7 @@ R.post('/api/me/photo', { auth: true, raw: true }, async ctx => {
 
 /* banner do perfil (faixa no topo do perfil público) */
 R.post('/api/me/banner', { auth: true, raw: true }, async ctx => {
-  const url = await D.saveImage(ctx.body, 'banner');
+  const url = await D.saveImage(ctx.body);
   await D.run('INSERT INTO setups(account_id) VALUES(?) ON CONFLICT(account_id) DO NOTHING', ctx.account.id);
   const old = (await D.one('SELECT banner FROM setups WHERE account_id=?', ctx.account.id)).banner;
   await D.run('UPDATE setups SET banner=? WHERE account_id=?', url, ctx.account.id);
@@ -132,7 +132,7 @@ R.post('/api/me/gallery', { auth: true, raw: true }, async ctx => {
   const max = await galleryLimit(ctx.account.id);
   if ((await D.one('SELECT COUNT(*) n FROM photos WHERE account_id=?', ctx.account.id)).n >= max)
     throw new HttpError(409, `Você já tem ${max} fotos. Remova uma ou escolha um plano com galeria maior.`);
-  const url = await D.saveImage(ctx.body, 'gallery');
+  const url = await D.saveImage(ctx.body);
   const r = await D.run('INSERT INTO photos(account_id,file,created_at) VALUES(?,?,?)', ctx.account.id, url, D.now());
   return { id: Number(r.lastInsertRowid), url, max };
 });

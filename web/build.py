@@ -27,7 +27,7 @@ def min_js(t):   # só remove linhas que são apenas comentário (seguro: não m
 
 head = r('styles-head.html')
 font = re.search(r'<link rel="stylesheet"[^>]*>', head).group(0)
-css = min_css(re.search(r'<style>(.*)</style>', head, re.S).group(1) + '\n' + r('extra.css') + '\n' + r('fx.css') + '\n' + r('perf.css') + '\n' + r('brand.css') + '\n' + r('tabbar.css') + '\n' + r('auth2.css'))
+css = min_css(re.search(r'<style>(.*)</style>', head, re.S).group(1) + '\n' + r('extra.css') + '\n' + r('fx.css') + '\n' + r('perf.css') + '\n' + r('brand.css') + '\n' + r('tabbar.css') + '\n' + r('auth2.css') + '\n' + r('weak.css'))
 
 
 js = min_js('\n'.join(r(f) for f in ['data.js', 'api.js', 'media.js', 'app1.js', 'app2.js', 'app3.js', 'auth.js', 'app5.js', 'pubs.js', 'svc.js', 'tabbar.js', 'app4.js', 'fx.js']))

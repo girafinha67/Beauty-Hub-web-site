@@ -6,7 +6,7 @@ const cfg = require('./lib/config');
 const db = require('./lib/db');
 const { handler } = require('./lib/http');
 const { startJobs } = require('./lib/jobs');
-['auth', 'oauth', 'profile', 'pros', 'booking', 'chat', 'community', 'registration', 'posts', 'services', 'admin', 'misc', 'stats', 'waitlist'].forEach(r => require('./routes/' + r));
+['auth', 'oauth', 'profile', 'pros', 'booking', 'chat', 'community', 'registration', 'posts', 'services', 'admin', 'misc', 'stats', 'waitlist','demo'].forEach(r => require('./routes/' + r));
 
 async function start(port = cfg.port) {
   await db.init();

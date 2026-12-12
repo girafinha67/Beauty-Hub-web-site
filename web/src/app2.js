@@ -7,7 +7,8 @@ let SHELL='',SHELLBAR=true;
 const isAdmin=()=>!!S.acc&&S.acc.role==='admin';
 const regRoute=()=>S.reg?'meu-perfil':'cadastro';
 const bellBtn=()=>`<button class="ib" data-xnotif aria-label="Notificações">${ic('bell')}${S.counts.notif?`<span class="cnt">${S.counts.notif}</span>`:''}</button>`;
-function header(route,o={}){SHELL=route;SHELLBAR=!o.nobar;return DESK()?deskHeader(route,o):mobHeader(route,o)}
+const demoBar=()=>S.acc&&S.acc.demo?`<div class="demo-bar" role="status"><span>Demo${S.reg?': '+esc((PROFILE_TYPES.find(t=>t.id===S.reg.tipo)||{}).name||''):''}</span><button type="button" data-demoexit>Voltar ao administrador</button></div>`:'';
+function header(route,o={}){SHELL=route;SHELLBAR=!o.nobar;return demoBar()+(DESK()?deskHeader(route,o):mobHeader(route,o))}
 
 function deskHeader(route,o={}){
   if(o.nobar||needSetup())return `<header class="hdr"><div class="wrap">${brand()}<div class="hdr-r"><button class="btn sm" data-logout>Sair da conta</button></div></div></header>`;

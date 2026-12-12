@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { boot, CPF } = require('./helpers');
 let T, pro, cli, cli2, adm, ref, svcId, accId;
 const signup = (c, o) => c.post('/api/auth/signup', { nome: 'Maria Silva', tel: '41999998888', senha: 'Senha@123', aceite: true, obj: 'encontrar', papel: 'Cliente', ...o });
-const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+/* dia no fuso do negócio (não UTC): à noite no Brasil o UTC já virou o dia seguinte */
+const day = n => new Date(new Date(require('../lib/domain').nowLocal().date + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 
 before(async () => {
   T = await boot(); pro = T.client(); cli = T.client(); cli2 = T.client(); adm = T.client();

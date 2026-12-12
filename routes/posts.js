@@ -38,7 +38,7 @@ R.post('/api/me/posts', { auth: true, raw: true, max: MAX_BODY }, async ctx => {
     if (!(await limit(String(me.id)))) throw new HttpError(429, 'Muitas publicações em pouco tempo. Tente mais tarde.');
     let photo = '';
     try {
-      if (inp.buf) photo = await D.saveImage(inp.buf, 'post');
+      if (inp.buf) photo = await D.saveImage(inp.buf);
       const name = (await D.one('SELECT nome_prof FROM setups WHERE account_id=?', me.id) || {}).nome_prof || me.nome;
       const id = await D.tx(async () => {
         const r = await D.run('INSERT INTO posts(account_id,texto,photo,created_at) VALUES(?,?,?,?)', me.id, texto, photo, D.now());
@@ -62,7 +62,7 @@ R.put('/api/me/posts/:id', { auth: true, raw: true, max: MAX_BODY }, async ctx =
   if (!texto && !inp.buf && (inp.quitar || !p.photo)) throw new HttpError(422, 'A publicação precisa de texto ou foto.', { texto: 'Escreva algo ou mantenha a foto.' });
   let photo = p.photo, novo = '';
   try {
-    if (inp.buf) photo = novo = await D.saveImage(inp.buf, 'post');
+    if (inp.buf) photo = novo = await D.saveImage(inp.buf);
     else if (inp.quitar) photo = '';
     await D.run('UPDATE posts SET texto=?, photo=? WHERE id=? AND account_id=?', texto, photo, p.id, ctx.account.id);
   } catch (e) { if (novo) await D.removeImage(novo); throw e; }

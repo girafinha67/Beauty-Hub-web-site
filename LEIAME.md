@@ -416,3 +416,16 @@ Sem essas variáveis, a mensagem só aparece no log do servidor. Na tela *Agenda
 - Tarefas em segundo plano agora rodam a cada 10 min.
 - PostgreSQL: rodar a migração `migrations/pg/005_waitlist_portfolio.up.sql`.
 - Envio por WhatsApp/SMS exige as variáveis `TWILIO_*` (veja v2.11).
+
+## v2.12.1
+
+- Home: 9 categorias na ordem Profissionais, Lojas, Fornecedores, Eventos, Cursos e mentorias, Marcas, Palestrantes, Tecnologias, Campeonatos (3 por linha no celular).
+- Botões que rolam para o lado (Perto de você, Favoritos…) não encolhem mais nem cortam o texto.
+- Corrige a tela embaralhada/"fantasma" da busca e do cabeçalho em celulares fracos: no celular e no modo leve saem o desfoque de fundo, a borda com máscara, as luzes fixas e as animações de entrada (`web/src/weak.css`). Aparelhos com até 6 núcleos ou 4 GB passam a usar o modo leve automaticamente.
+
+## v2.13 — Modo demonstração (administradora)
+
+- Painel administrativo > aba **Demonstração**: um botão por categoria (Profissional, Loja, Fornecedor, Evento, Cursos e mentorias, Palestrante, Marca, Tecnologia, Campeonato). Cria uma conta de teste (cadastro aprovado, plano mais alto, isento) e entra nela. Uma barra "Demo: ...  Voltar ao administrador" fica na tela.
+- Não existe senha "coringa": só quem já está logada como administradora cria e entra nas contas demo, e a conta demo tem senha aleatória que ninguém conhece. A sessão da administradora fica num cookie `bh_demo_back` (8 h, HttpOnly) só para o botão "Voltar".
+- Contas demo (e-mail `demo-<categoria>-<id>@demo.hasbeauty.invalid`) não aparecem na busca nem nas listas públicas. O botão "Apagar contas de demonstração" remove todas (e as fotos).
+- Teste: `test/demo.test.js`. O cliente de teste (`test/helpers.js`) agora guarda vários cookies, como o navegador.

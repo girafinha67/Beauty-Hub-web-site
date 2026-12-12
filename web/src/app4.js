@@ -2,7 +2,7 @@
 const A={tab:'visao',reg:'todos'};
 const statusPill=s=>`<span class="status ${s==='aprovado'||s==='aprovada'||s==='pago'||s==='isento'?'ok':s==='pendente'||s==='aguardando'?'':'bad'}">${esc(s[0].toUpperCase()+s.slice(1))}</span>`;
 async function adminPage(){
-  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['planos','Planos'],['mod','Moderação']];
+  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
   let body='',pend=0;
   const ov=await GET('/api/admin/overview');pend=ov.pending+ov.listingsPending;
   if(A.tab==='visao'){
@@ -34,6 +34,8 @@ async function adminPage(){
     body=`<h2 style="font-size:28px">Avaliações</h2><div class="tw"><table><thead><tr><th>Avaliação</th><th>Sobre</th><th>Nota</th><th>Status</th><th>Ações</th></tr></thead><tbody>${rv.map(v=>`<tr><td><b style="font-weight:500">${esc(v.autor)}</b><br><small style="color:var(--muted)">${esc(v.texto||'Sem comentário')}</small></td><td>${esc(v.alvo)}</td><td>${v.nota}</td><td>${statusPill(v.status)}</td><td><div class="row-actions">${v.status==='aprovada'?`<button class="btn sm ghost" data-rev="${v.id}:removida">Remover</button>`:`<button class="btn sm" data-rev="${v.id}:aprovada">Restaurar</button>`}</div></td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted)">Nenhuma avaliação ainda.</td></tr>'}</tbody></table></div>
     <h2 style="font-size:28px;margin-top:32px">Conversas do Network</h2><div class="tw"><table><thead><tr><th>Pergunta</th><th>Autor</th><th>Ação</th></tr></thead><tbody>${th.map(t=>`<tr><td>${esc(t.question)}<br><small style="color:var(--muted)">${esc(t.tag)} · ${ago(t.created_at)}</small></td><td>${esc(t.autor)}</td><td><button class="btn sm ghost" data-delthread="${t.id}">${ic('trash')}Excluir</button></td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted)">Nenhuma conversa.</td></tr>'}</tbody></table></div>`;
   }
+  if(A.tab==='demo'){const dm=await GET('/api/admin/demo'),have=new Set(dm.items.map(x=>x.tipo));
+    body=`<p style="color:var(--muted);max-width:60ch;margin:6px 0 16px">Abra uma conta de teste de cada categoria para ver o app como aquele perfil. Só você, logada como administradora, consegue entrar. As contas de demonstração não aparecem para o público e saem todas de uma vez no botão abaixo.</p><div class="demo-grid">${dm.tipos.map(t=>`<button class="btn ghost" data-demoin="${t.id}">${have.has(t.id)?'Entrar como ':'Criar e entrar como '}${esc(t.name)}</button>`).join('')}</div><p style="margin-top:22px"><button class="btn ghost" data-democlear>Apagar contas de demonstração${dm.items.length?' ('+dm.items.length+')':''}</button></p>`}
   if(A.tab==='mod'){const ps=(await GET('/api/admin/posts')).items;body+=`<h2 style="font-size:28px;margin-top:32px">Publicações</h2><div class="tw"><table><thead><tr><th>Publicação</th><th>Autora</th><th>Ação</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${esc(x.texto||'(só foto)')}${x.photo?` <a href="${esc(x.photo)}" target="_blank" rel="noopener">foto</a>`:''}<br><small style="color:var(--muted)">${ago(x.created_at)}</small></td><td>${esc(x.autor)}</td><td><button class="btn sm ghost" data-adelpost="${x.id}">${ic('trash')}Excluir</button></td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted)">Nenhuma publicação.</td></tr>'}</tbody></table></div>`}
   app().innerHTML=header('admin')+`<main class="wrap" style="padding-bottom:8px"><h1 class="pg-h1">Painel administrativo</h1><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${A.tab===k}" data-atab="${k}">${l}${(k==='cad'&&ov.pending)||(k==='cont'&&ov.listingsPending)?` (${k==='cad'?ov.pending:ov.listingsPending})`:''}</button>`).join('')}</div>${body}</main>`+footer();
 }
@@ -153,6 +155,9 @@ document.addEventListener('click',e=>{
   /* admin */
   if(el=t.closest('[data-atab]')){A.tab=el.dataset.atab;adminPage();return}
   if(el=t.closest('[data-areg]')){A.reg=el.dataset.areg;adminPage();return}
+  if(el=t.closest('[data-demoin]')){act(async()=>{applyMe(await POST('/api/admin/demo',{tipo:el.dataset.demoin}));toast('Modo demonstração aberto');go(isPro(S.acc)?'configurar-perfil':'meu-perfil')});return}
+  if(el=t.closest('[data-demoexit]')){act(async()=>{applyMe(await POST('/api/demo/exit',{}));toast('De volta como administradora');go('admin')});return}
+  if(el=t.closest('[data-democlear]')){act(async()=>{const r=await POST('/api/admin/demo/clear',{});toast(r.removed?'Contas de demonstração apagadas':'Não havia contas de demonstração');adminPage()});return}
   if(el=t.closest('[data-reg]')){const [id,st]=el.dataset.reg.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{status:st});toast('Status atualizado: '+st);adminPage()});return}
   if(el=t.closest('[data-regpay]')){const [id,st]=el.dataset.regpay.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{pay_status:st});toast('Pagamento atualizado');adminPage()});return}
   if(el=t.closest('[data-lst]')){const [id,st]=el.dataset.lst.split(':');act(async()=>{await PATCH('/api/admin/listings/'+id,{status:st});toast('Anúncio '+st);adminPage()});return}
@@ -177,7 +182,7 @@ document.addEventListener('change',e=>{
   }
   if(t.type==='file'&&d.galadd!==undefined){
     const f=t.files[0];if(!f)return;t.value='';
-    act(async()=>{const b=await prepImage(f,{max:1280});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
+    act(async()=>{const b=await prepImage(f,{max:1600});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
   }
 });
 document.addEventListener('submit',e=>{

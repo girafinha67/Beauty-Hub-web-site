@@ -97,7 +97,7 @@ async function prepImage(file,o={}){
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(src,sx,sy,sw,sh,0,0,W,H);
   if(src.close)src.close();
-  const lim=o.limit||900*1024;let b=null;
+  const lim=o.limit||1.5*1024*1024;let b=null;
   for(const q of [.85,.75,.62,.5]){
     b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
     if(!b)throw new Error('Não consegui preparar a imagem.');
@@ -262,7 +262,8 @@ let SHELL='',SHELLBAR=true;
 const isAdmin=()=>!!S.acc&&S.acc.role==='admin';
 const regRoute=()=>S.reg?'meu-perfil':'cadastro';
 const bellBtn=()=>`<button class="ib" data-xnotif aria-label="Notificações">${ic('bell')}${S.counts.notif?`<span class="cnt">${S.counts.notif}</span>`:''}</button>`;
-function header(route,o={}){SHELL=route;SHELLBAR=!o.nobar;return DESK()?deskHeader(route,o):mobHeader(route,o)}
+const demoBar=()=>S.acc&&S.acc.demo?`<div class="demo-bar" role="status"><span>Demo${S.reg?': '+esc((PROFILE_TYPES.find(t=>t.id===S.reg.tipo)||{}).name||''):''}</span><button type="button" data-demoexit>Voltar ao administrador</button></div>`:'';
+function header(route,o={}){SHELL=route;SHELLBAR=!o.nobar;return demoBar()+(DESK()?deskHeader(route,o):mobHeader(route,o))}
 
 function deskHeader(route,o={}){
   if(o.nobar||needSetup())return `<header class="hdr"><div class="wrap">${brand()}<div class="hdr-r"><button class="btn sm" data-logout>Sair da conta</button></div></div></header>`;
@@ -967,7 +968,7 @@ function readBanner(f){
 function readPhoto(f){
  if(!f)return;
  act(async()=>{
-  const b=await prepImage(f,{square:400});
+  const b=await prepImage(f,{square:640});
   const r=await API('POST','/api/me/photo',b,true);
   if(P)P.photo=r.photo;if(S.setup)S.setup.photo=r.photo;if(CUR==='perfil')perfilPage();else setupPage(true);toast('Foto atualizada')});
 }
@@ -1010,8 +1011,8 @@ async function finishSetup(){
 
 const CATS=[
  ['profissionais','Profissionais','user'],['@lojas','Lojas','store'],['@fornecedores','Fornecedores','box'],
- ['@eventos','Eventos','cal'],['@educacao','Cursos e mentorias','cap'],['palestrante','Palestrantes','mic'],
- ['@marcas','Marcas','tag'],['@tecnologia','Tecnologias','cog'],['@campeonatos','Campeonatos','trophy']];
+ ['@eventos','Eventos','cal'],['@educacao','Cursos e mentorias','cap'],['@marcas','Marcas','tag'],
+ ['palestrante','Palestrantes','mic'],['@tecnologia','Tecnologias','cog'],['@campeonatos','Campeonatos','trophy']];
 const QUAL=[['rate5','5 estrelas','star',()=>H.rmin===5],['rate4','4+ estrelas','star',()=>H.rmin===4],['ver','Selo verificado','shield',()=>H.ver],['dom','A domicílio','home',()=>H.atend==='domicilio'],['estudio','No estúdio','store',()=>H.atend==='estudio']];
 const qualRow=()=>H.cat==='profissionais'?`<div class="xchips qual" role="group" aria-label="Qualificação">${QUAL.map(([k,l,i,on])=>`<button class="xchip lg q-${k}" data-xq="${k}" aria-pressed="${on()}">${ic(i)}${l}</button>`).join('')}</div>`:'';
 const HF=()=>({ver:false,atend:'',pmin:'',pmax:'',rmin:0,spec:[],svc:[],city:'',pag:[],dia:[],hoje:false,anos:'',rev:false,novo:false,fotos:false,wa:false,agenda:false});
@@ -1537,7 +1538,7 @@ document.addEventListener('click',e=>{
     (async()=>{
       try{
         const body={texto};
-        if(EP.file)body.foto=await blobB64(await prepImage(EP.file,{max:1280}));else if(EP.quitar)body.quitarFoto=true;
+        if(EP.file)body.foto=await blobB64(await prepImage(EP.file,{max:1600}));else if(EP.quitar)body.quitarFoto=true;
         await API('PUT','/api/me/posts/'+EP.id,JSON.stringify(body),true,'application/json');
         toast('Publicação atualizada');closeSheet();if(CUR==='perfil')perfilPage();else meuPerfil();
       }catch(er){pubErr('#ep-e',er.message||'Não consegui salvar. Tente de novo.');el.disabled=false;el.textContent='Salvar'}
@@ -1552,7 +1553,7 @@ document.addEventListener('click',e=>{
     (async()=>{
       try{
         const body={texto:txt,k:PF.k};
-        if(f)body.foto=await blobB64(await prepImage(f,{max:1280}));
+        if(f)body.foto=await blobB64(await prepImage(f,{max:1600}));
         await API('POST','/api/me/posts',JSON.stringify(body),true,'application/json',3); /* repete com a mesma chave se a rede cair: não duplica */
         pubReset();toast('Publicado!');closeSheet();if(CUR==='perfil')perfilPage();else meuPerfil();
       }catch(er){pubErr('#np-e',er.message||'Não consegui publicar. Tente de novo.');el.disabled=false;el.textContent='Publicar'}
@@ -1675,7 +1676,7 @@ function tbInit(pi,ci){
 const A={tab:'visao',reg:'todos'};
 const statusPill=s=>`<span class="status ${s==='aprovado'||s==='aprovada'||s==='pago'||s==='isento'?'ok':s==='pendente'||s==='aguardando'?'':'bad'}">${esc(s[0].toUpperCase()+s.slice(1))}</span>`;
 async function adminPage(){
-  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['planos','Planos'],['mod','Moderação']];
+  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
   let body='',pend=0;
   const ov=await GET('/api/admin/overview');pend=ov.pending+ov.listingsPending;
   if(A.tab==='visao'){
@@ -1707,6 +1708,8 @@ async function adminPage(){
     body=`<h2 style="font-size:28px">Avaliações</h2><div class="tw"><table><thead><tr><th>Avaliação</th><th>Sobre</th><th>Nota</th><th>Status</th><th>Ações</th></tr></thead><tbody>${rv.map(v=>`<tr><td><b style="font-weight:500">${esc(v.autor)}</b><br><small style="color:var(--muted)">${esc(v.texto||'Sem comentário')}</small></td><td>${esc(v.alvo)}</td><td>${v.nota}</td><td>${statusPill(v.status)}</td><td><div class="row-actions">${v.status==='aprovada'?`<button class="btn sm ghost" data-rev="${v.id}:removida">Remover</button>`:`<button class="btn sm" data-rev="${v.id}:aprovada">Restaurar</button>`}</div></td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted)">Nenhuma avaliação ainda.</td></tr>'}</tbody></table></div>
     <h2 style="font-size:28px;margin-top:32px">Conversas do Network</h2><div class="tw"><table><thead><tr><th>Pergunta</th><th>Autor</th><th>Ação</th></tr></thead><tbody>${th.map(t=>`<tr><td>${esc(t.question)}<br><small style="color:var(--muted)">${esc(t.tag)} · ${ago(t.created_at)}</small></td><td>${esc(t.autor)}</td><td><button class="btn sm ghost" data-delthread="${t.id}">${ic('trash')}Excluir</button></td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted)">Nenhuma conversa.</td></tr>'}</tbody></table></div>`;
   }
+  if(A.tab==='demo'){const dm=await GET('/api/admin/demo'),have=new Set(dm.items.map(x=>x.tipo));
+    body=`<p style="color:var(--muted);max-width:60ch;margin:6px 0 16px">Abra uma conta de teste de cada categoria para ver o app como aquele perfil. Só você, logada como administradora, consegue entrar. As contas de demonstração não aparecem para o público e saem todas de uma vez no botão abaixo.</p><div class="demo-grid">${dm.tipos.map(t=>`<button class="btn ghost" data-demoin="${t.id}">${have.has(t.id)?'Entrar como ':'Criar e entrar como '}${esc(t.name)}</button>`).join('')}</div><p style="margin-top:22px"><button class="btn ghost" data-democlear>Apagar contas de demonstração${dm.items.length?' ('+dm.items.length+')':''}</button></p>`}
   if(A.tab==='mod'){const ps=(await GET('/api/admin/posts')).items;body+=`<h2 style="font-size:28px;margin-top:32px">Publicações</h2><div class="tw"><table><thead><tr><th>Publicação</th><th>Autora</th><th>Ação</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${esc(x.texto||'(só foto)')}${x.photo?` <a href="${esc(x.photo)}" target="_blank" rel="noopener">foto</a>`:''}<br><small style="color:var(--muted)">${ago(x.created_at)}</small></td><td>${esc(x.autor)}</td><td><button class="btn sm ghost" data-adelpost="${x.id}">${ic('trash')}Excluir</button></td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted)">Nenhuma publicação.</td></tr>'}</tbody></table></div>`}
   app().innerHTML=header('admin')+`<main class="wrap" style="padding-bottom:8px"><h1 class="pg-h1">Painel administrativo</h1><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${A.tab===k}" data-atab="${k}">${l}${(k==='cad'&&ov.pending)||(k==='cont'&&ov.listingsPending)?` (${k==='cad'?ov.pending:ov.listingsPending})`:''}</button>`).join('')}</div>${body}</main>`+footer();
 }
@@ -1820,6 +1823,9 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-delaccount]')){openSheet(`${closeBtn}<div class="body"><h2>Excluir minha conta</h2><p style="margin:0;color:var(--muted)">Isso apaga seus dados, agendamentos, mensagens e anúncios, e não pode ser desfeito. ${S.acc&&S.acc.hasPassword===false?'Confirme digitando o e-mail da sua conta.':'Confirme com a sua senha.'}</p><form class="form" id="delete-form" novalidate><div class="f"><label for="dl-s">${S.acc&&S.acc.hasPassword===false?'E-mail da conta':'Senha'}</label><input id="dl-s" type="${S.acc&&S.acc.hasPassword===false?'email':'password'}" autocomplete="${S.acc&&S.acc.hasPassword===false?'email':'current-password'}" autocapitalize="none" spellcheck="false"></div><div class="err" id="dl-err" role="alert" style="color:var(--bad);font-size:13px"></div><button class="btn" type="submit">Excluir definitivamente</button></form></div>`);return}
   if(el=t.closest('[data-atab]')){A.tab=el.dataset.atab;adminPage();return}
   if(el=t.closest('[data-areg]')){A.reg=el.dataset.areg;adminPage();return}
+  if(el=t.closest('[data-demoin]')){act(async()=>{applyMe(await POST('/api/admin/demo',{tipo:el.dataset.demoin}));toast('Modo demonstração aberto');go(isPro(S.acc)?'configurar-perfil':'meu-perfil')});return}
+  if(el=t.closest('[data-demoexit]')){act(async()=>{applyMe(await POST('/api/demo/exit',{}));toast('De volta como administradora');go('admin')});return}
+  if(el=t.closest('[data-democlear]')){act(async()=>{const r=await POST('/api/admin/demo/clear',{});toast(r.removed?'Contas de demonstração apagadas':'Não havia contas de demonstração');adminPage()});return}
   if(el=t.closest('[data-reg]')){const [id,st]=el.dataset.reg.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{status:st});toast('Status atualizado: '+st);adminPage()});return}
   if(el=t.closest('[data-regpay]')){const [id,st]=el.dataset.regpay.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{pay_status:st});toast('Pagamento atualizado');adminPage()});return}
   if(el=t.closest('[data-lst]')){const [id,st]=el.dataset.lst.split(':');act(async()=>{await PATCH('/api/admin/listings/'+id,{status:st});toast('Anúncio '+st);adminPage()});return}
@@ -1844,7 +1850,7 @@ document.addEventListener('change',e=>{
   }
   if(t.type==='file'&&d.galadd!==undefined){
     const f=t.files[0];if(!f)return;t.value='';
-    act(async()=>{const b=await prepImage(f,{max:1280});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
+    act(async()=>{const b=await prepImage(f,{max:1600});await API('POST','/api/me/gallery',b,true);await loadMe();toast('Foto adicionada');meuPerfil()});
   }
 });
 document.addEventListener('submit',e=>{
@@ -1891,7 +1897,7 @@ boot();
   const root=document.documentElement,app=document.getElementById('app');
   const calm=matchMedia('(prefers-reduced-motion:reduce)');
   const cores=navigator.hardwareConcurrency||8, mem=navigator.deviceMemory||8, net=navigator.connection||{};
-  const weak=cores<=4||mem<=4||!!net.saveData||/(^|-)(2g|3g)$/.test(net.effectiveType||''); /* poucos núcleos, pouca memória, economia de dados ou rede lenta */
+  const weak=cores<=6||mem<=4||!!net.saveData||/(^|-)(2g|3g)$/.test(net.effectiveType||''); /* poucos núcleos, pouca memória, economia de dados ou rede lenta */
   let pref='';try{const q=new URLSearchParams(location.search).get('fx');if(q==='lite'||q==='full'||q==='auto')localStorage.setItem('bh-fx',q==='auto'?'':q);pref=localStorage.getItem('bh-fx')||''}catch(e){}
   if(pref!=='full'&&(weak||pref==='lite'||calm.matches))root.classList.add('fx-lite');
   if(calm.matches)return; /* quem pediu menos movimento fica sem nada disto (o CSS também respeita) */

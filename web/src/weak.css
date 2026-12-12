@@ -1,0 +1,43 @@
+/* ===================================================================
+   v2.12.1 — celular e aparelho fraco: nada que corrompa a pintura.
+   Causas dos blocos de pixels embaralhados e das cópias "fantasma" ao rolar:
+   (1) desfoque do fundo (backdrop-filter) sobre conteúdo que rola/anima,
+   (2) borda iridescente feita com máscara (mask-composite) na busca, barra inferior e janelas,
+   (3) camadas fixas com will-change e animações de entrada em dezenas de elementos.
+   Aqui tudo isso sai em celular (toque) e em modo leve. O desktop mantém o visual completo.
+   =================================================================== */
+@media (hover:none),(pointer:coarse),(max-width:900px){
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important}
+  .tabbar::after,.ap-search::after,.sheet::after{display:none!important}
+  body::before,body::after,html::before{display:none!important}
+  .hdr,.ap-top{background:#381126!important}
+  .tabbar,.pp-bar,.sheet{background:rgba(255,255,255,.98)!important}
+  .ap-search{background:#fff!important;border:1px solid var(--line)}
+  .ap-search .fl,.xchip,.btn.ghost,.lk2,.ap-bn-b,.ap-bn-x,.sheet .x,.toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .ap-hero,.ap-hero *,.tabbar,.sheet,main.fx-page{animation:none!important}
+  .pcc.fx-tilt,.fx-r{will-change:auto!important}
+}
+html.fx-lite .tabbar::after,html.fx-lite .ap-search::after,html.fx-lite .sheet::after{display:none!important}
+html.fx-lite .hdr,html.fx-lite .ap-top{background:#381126!important}
+html.fx-lite .ap-search{background:#fff!important;border:1px solid var(--line)}
+html.fx-lite .ap-hero,html.fx-lite .ap-hero *,html.fx-lite .tabbar,html.fx-lite .sheet,html.fx-lite main.fx-page,html.fx-lite .fx-r{animation:none!important;transition:none!important;will-change:auto!important}
+html.fx-lite *,html.fx-lite *::before,html.fx-lite *::after{mix-blend-mode:normal!important;will-change:auto!important}
+
+/* ---------- carreiras de botões que rolam para o lado: o botão nunca encolhe nem corta o texto ---------- */
+.sorts,.xchips.qual,.tabs{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.sorts::-webkit-scrollbar,.xchips.qual::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.sorts .xchip,.xchips.qual .xchip,.tabs button{flex:none;white-space:nowrap}
+.sorts{flex-wrap:nowrap}
+
+/* ---------- categorias da home: 9 botões, 3 por linha no celular ---------- */
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile .tl{width:100%;justify-content:center}
+html[data-dev="d"] .tiles{grid-template-columns:repeat(9,minmax(0,1fr));gap:10px}
+html[data-dev="d"] .tile .tl{font-size:12.5px}
+
+/* ---------- modo demonstração (só administradora) ---------- */
+.demo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:999px;background:#381126;color:#fff;font-size:13px;box-shadow:0 8px 24px rgba(56,17,38,.35)}
+.demo-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-bar button{flex:none;border:0;border-radius:999px;background:#fff;color:#381126;padding:8px 14px;font-weight:600;font-size:12.5px;min-height:36px}
+html[data-dev="d"] .demo-bar{bottom:24px}
+.demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}

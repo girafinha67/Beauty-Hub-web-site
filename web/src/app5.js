@@ -160,7 +160,7 @@ function readBanner(f){
 function readPhoto(f){
  if(!f)return;
  act(async()=>{
-  const b=await prepImage(f,{square:400});
+  const b=await prepImage(f,{square:640});
   const r=await API('POST','/api/me/photo',b,true);
   if(P)P.photo=r.photo;if(S.setup)S.setup.photo=r.photo;if(CUR==='perfil')perfilPage();else setupPage(true);toast('Foto atualizada')});
 }
@@ -204,8 +204,8 @@ async function finishSetup(){
 /* ===================== HOME ===================== */
 const CATS=[
  ['profissionais','Profissionais','user'],['@lojas','Lojas','store'],['@fornecedores','Fornecedores','box'],
- ['@eventos','Eventos','cal'],['@educacao','Cursos e mentorias','cap'],['palestrante','Palestrantes','mic'],
- ['@marcas','Marcas','tag'],['@tecnologia','Tecnologias','cog'],['@campeonatos','Campeonatos','trophy']];
+ ['@eventos','Eventos','cal'],['@educacao','Cursos e mentorias','cap'],['@marcas','Marcas','tag'],
+ ['palestrante','Palestrantes','mic'],['@tecnologia','Tecnologias','cog'],['@campeonatos','Campeonatos','trophy']];
 /* qualificações (filtros rápidos da categoria Profissionais): estrelas, selo verificado e atendimento a domicílio */
 const QUAL=[['rate5','5 estrelas','star',()=>H.rmin===5],['rate4','4+ estrelas','star',()=>H.rmin===4],['ver','Selo verificado','shield',()=>H.ver],['dom','A domicílio','home',()=>H.atend==='domicilio'],['estudio','No estúdio','store',()=>H.atend==='estudio']];
 const qualRow=()=>H.cat==='profissionais'?`<div class="xchips qual" role="group" aria-label="Qualificação">${QUAL.map(([k,l,i,on])=>`<button class="xchip lg q-${k}" data-xq="${k}" aria-pressed="${on()}">${ic(i)}${l}</button>`).join('')}</div>`:'';

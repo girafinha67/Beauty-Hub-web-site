@@ -4,7 +4,7 @@
   const calm=matchMedia('(prefers-reduced-motion:reduce)');
   /* --- aparelho fraco: o vidro líquido (desfoque do fundo) é o efeito mais pesado, então sai sozinho --- */
   const cores=navigator.hardwareConcurrency||8, mem=navigator.deviceMemory||8, net=navigator.connection||{};
-  const weak=cores<=4||mem<=4||!!net.saveData||/(^|-)(2g|3g)$/.test(net.effectiveType||''); /* poucos núcleos, pouca memória, economia de dados ou rede lenta */
+  const weak=cores<=6||mem<=4||!!net.saveData||/(^|-)(2g|3g)$/.test(net.effectiveType||''); /* poucos núcleos, pouca memória, economia de dados ou rede lenta */
   let pref='';try{const q=new URLSearchParams(location.search).get('fx');if(q==='lite'||q==='full'||q==='auto')localStorage.setItem('bh-fx',q==='auto'?'':q);pref=localStorage.getItem('bh-fx')||''}catch(e){}
   /* pref: 'full' = a pessoa quis o visual completo (?fx=full) · 'lite' = modo leve (?fx=lite, ou o teste de fluidez abaixo) · '' = automático (?fx=auto) */
   if(pref!=='full'&&(weak||pref==='lite'||calm.matches))root.classList.add('fx-lite');

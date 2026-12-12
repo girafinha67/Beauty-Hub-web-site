@@ -47,3 +47,12 @@ html[data-dev="d"] .demo-bar{bottom:24px}
  scroll-snap-type:x proximity;scroll-padding-inline:12px;isolation:isolate}
 .tabs button{position:relative;flex:none;min-width:max-content;scroll-snap-align:center;animation:none!important;transition:background-color .2s,color .2s!important;box-shadow:none!important;transform:none!important}
 .tabs button[aria-selected="true"]{background:linear-gradient(145deg,#5A1F3E,#381126)!important;color:#fff!important}
+
+/* ---------- regra geral: toda fileira que rola para o lado (v2.13.2) ----------
+   Os botões dentro dela têm tamanho fixo, não encolhem, não se sobrepõem e não têm vidro, sombra animada nem escala ao tocar. */
+.sorts,.xchips.qual,.tabs,.pp-tabs,[style*="overflow-x:auto"],[style*="overflow-x: auto"],[style*="overflow:auto"]{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x pan-y}
+.sorts>*,.xchips.qual>*,.tabs>*,.pp-tabs>*,[style*="overflow-x:auto"]>*,[style*="overflow-x: auto"]>*{flex:0 0 auto!important;min-width:max-content;white-space:nowrap;margin:0;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;transform:none!important;transition:background-color .2s,color .2s,border-color .2s!important;will-change:auto!important;filter:none!important}
+.sorts>*:active,.xchips.qual>*:active,.tabs>*:active,.pp-tabs>*:active{transform:none!important}
+.sorts>*::before,.sorts>*::after,.xchips.qual>*::before,.xchips.qual>*::after,.tabs>*::before,.tabs>*::after{display:none!important}
+.sorts>* .fx-rip,.xchips.qual>* .fx-rip,.tabs>* .fx-rip{display:none!important}

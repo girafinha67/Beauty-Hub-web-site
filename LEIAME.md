@@ -433,3 +433,7 @@ Sem essas variáveis, a mensagem só aparece no log do servidor. Na tela *Agenda
 ## v2.13.1
 
 - Abas em carrossel (painel administrativo, Meu perfil, perfil público): sem vidro, sombra nem animação enquanto rolam; os botões não encolhem nem se sobrepõem, e a aba escolhida fica centralizada na fileira.
+
+## v2.13.2
+
+- Regra geral para toda fileira de botões que rola para o lado (abas, ordenar, filtros): botões de tamanho fixo, sem encolher, sem sobrepor, sem vidro/animação/escala ao tocar (`web/src/weak.css`).

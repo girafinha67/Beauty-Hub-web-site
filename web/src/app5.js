@@ -361,7 +361,7 @@ async function confirmBook(id){
 }
 const AG_ST={solicitado:'Solicitado',confirmado:'Confirmado',recusado:'Recusado',cancelado:'Cancelado',concluido:'Concluído'};
 async function agendaPage(){
- const [AP,WL]=await Promise.all([GET('/api/appointments'),GET('/api/waitlist')]),L=AP.items,upcoming=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
+ const [AP,WL]=await Promise.all([GET('/api/appointments'),GET('/api/waitlist')]),L=AP.items;window.AGENDA=L;const upcoming=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
  const card=x=>{
   const d=pd(x.date),acts=[];
   if(x.role==='pro'){
@@ -370,7 +370,7 @@ async function agendaPage(){
   }else if(x.status==='solicitado'||x.status==='confirmado')acts.push(['cancelado','Cancelar','ghost']);
   const ph=digits(x.clientPhone);
   return `<article class="pc ag"><div class="dt"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div class="pc-b"><h3>${esc(x.service)}</h3><small>${esc(x.other)} · ${x.time} · ${brl0(x.price)}</small><div class="pc-t"><span class="st-${x.status}">${AG_ST[x.status]}</span></div>
-   <div class="row-actions" style="margin-top:8px">${acts.map(([s,l,c])=>`<button class="btn sm ${c}" data-aact="${x.id}:${s}">${l}</button>`).join('')}${x.canReview?`<button class="btn sm" data-review="${x.id}">Avaliar</button>`:''}${ph?`<a class="btn sm ghost" href="https://wa.me/55${ph}?text=${encodeURIComponent(x.status==='confirmado'?`Olá! Seu horário de ${x.service} está confirmado em ${x.date.split('-').reverse().join('/')} às ${x.time}. Até lá! — HAS BEAUTY`:'Olá! Aqui é do HAS BEAUTY.')}" target="_blank" rel="noopener noreferrer">${x.status==='confirmado'?'Confirmar por WhatsApp':'WhatsApp'}</a>`:''}<button class="btn sm ghost" data-msg="${x.otherId}">${ic('chat')}Mensagem</button></div></div></article>`;
+   <div class="row-actions" style="margin-top:8px">${acts.map(([s,l,c])=>`<button class="btn sm ${c}" data-aact="${x.id}:${s}">${l}</button>`).join('')}${x.canReview?`<button class="btn sm" data-review="${x.id}">Avaliar</button>`:''}${ph?`<a class="btn sm ghost" href="https://wa.me/55${ph}?text=${encodeURIComponent(x.status==='confirmado'?`Olá! Seu horário de ${x.service} está confirmado em ${x.date.split('-').reverse().join('/')} às ${x.time}. Até lá! — HAS BEAUTY`:'Olá! Aqui é do HAS BEAUTY.')}" target="_blank" rel="noopener noreferrer">${x.status==='confirmado'?'Confirmar por WhatsApp':'WhatsApp'}</a>`:''}<button class="btn sm ghost" data-msg="${x.otherId}">${ic('chat')}Mensagem</button>${x.canReschedule?`<button class="btn sm ghost" data-resched="${x.id}">${ic('refresh')}Remarcar</button>`:''}${['solicitado','confirmado','concluido'].includes(x.status)?`<a class="btn sm ghost" href="/api/appointments/${x.id}/ics" download>${ic('cal')}Adicionar à agenda</a>`:''}</div></div></article>`;
  };
  const recv=L.filter(x=>x.role==='pro').sort(upcoming),mine=L.filter(x=>x.role==='client').sort(upcoming);
  app().innerHTML=header('agendamentos')+hero({title:'Agendamentos',sub:'Seus horários e as solicitações que você recebeu.'})+`<main class="wrap">
@@ -396,7 +396,7 @@ async function msgPage(){
  const L=(await GET('/api/conversations')).items;MSG.list=L;
  app().innerHTML=header('mensagens')+hero({title:'Mensagens',sub:'Suas conversas com profissionais e clientes.'})+`<main class="wrap"><div class="stack narrow">${L.length?L.map(c=>`<button class="row-card conv" data-conv="${c.id}">${avatarHTML(c.with.photo,c.with.name)}<div style="flex:1;min-width:0;text-align:left"><b>${esc(c.with.name)}</b><small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.last.mine?'Você: ':''}${esc(c.last.body)}</small></div><small>${ago(c.last.at)}</small>${c.unread?`<span class="cnt inl">${c.unread}</span>`:''}</button>`).join(''):`<div class="ap-empty">${ic('chat')}<p>Nenhuma conversa ainda. Abra o perfil de uma profissional e toque em Mensagem.</p><button class="btn" data-go="home">Ver profissionais</button></div>`}</div></main>`+footer();
 }
-const bubble=m=>`<div class="bub ${m.mine?'me':''}"><p>${esc(m.body).replace(/\n/g,'<br>')}</p><small>${new Date(m.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></div>`;
+const bubble=m=>`<div class="bub ${m.mine?'me':''}"><p>${esc(m.body).replace(/\n/g,'<br>')}</p><small>${new Date(m.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${m.mine?'':` · <button type="button" class="bub-rep" data-report="mensagem:${m.id}" aria-label="Denunciar mensagem">${ic('flag')}Denunciar</button>`}</small></div>`;
 async function openThreadView(){
  const r=await GET(`/api/conversations/${MSG.cur}/messages`);MSG.peer=r.with;MSG.items=r.items;MSG.lastId=r.items.length?r.items[r.items.length-1].id:0;
  app().innerHTML=header('mensagens')+`<main class="wrap"><div class="thread narrow"><div class="th-h"><button class="btn sm ghost" data-convback>${ic('back')}Conversas</button>${avatarHTML(r.with.photo,r.with.name)}<b>${esc(r.with.name)}</b></div>
@@ -439,7 +439,7 @@ async function openNotifs(){
  if(needLogin())return;
  await act(async()=>{
   const items=(await GET('/api/notifications')).items;
-  openSheet(`${closeBtn}<div class="body"><h2>Notificações</h2><div class="stack">${items.length?items.map(n=>`<${n.link?'button data-go="'+esc(n.link)+'"':'div'} class="row-card nrow ${n.read?'':'new'}" style="text-align:left"><div style="flex:1;min-width:0"><span>${esc(n.text)}</span><small style="display:block;color:var(--muted)">${ago(n.created_at)}</small></div></${n.link?'button':'div'}>`).join(''):'<div class="empty-state">Nenhuma notificação por enquanto.</div>'}</div></div>`);
+  openSheet(`${closeBtn}<div class="body"><h2>Notificações</h2>${items.length?`<div class="row-actions" style="margin:-4px 0 12px"><button class="btn sm ghost" data-notclear>Limpar lidas</button></div>`:''}<div class="stack">${items.length?items.map(n=>`<${n.link?'button data-go="'+esc(n.link)+'"':'div'} class="row-card nrow ${n.read?'':'new'}" style="text-align:left"><div style="flex:1;min-width:0"><span>${esc(n.text)}</span><small style="display:block;color:var(--muted)">${ago(n.created_at)}</small></div></${n.link?'button':'div'}>`).join(''):'<div class="empty-state">Nenhuma notificação por enquanto.</div>'}</div></div>`);
   if(S.counts.notif){await POST('/api/notifications/read');S.counts.notif=0;paintBadges()}
  });
 }
@@ -477,10 +477,10 @@ function perfilPage(){
   <section class="xsec"><h2>Atendimento</h2><div class="facts">${row('Tipo',(ATEND.find(x=>x[0]===s.atend)||[])[1])}${s.atend!=='domicilio'?row('Local de trabalho',addr(wk)):''}${s.atend!=='estudio'?row('Raio a domicílio','até '+s.raio+' km'):''}${row('Horários',(s.dias||[]).map(d=>DIAS[d]).join(', ')+' · '+s.abre+' às '+s.fecha)}${row('Pagamento',(s.pagto||[]).join(', '))}${row('WhatsApp',s.wa)}${row('Instagram',s.ig?'@'+s.ig:'')}</div></section>`
   :`<section class="xsec"><h2>Estilos que você gosta</h2><div class="xchips">${(s.pref||[]).length?s.pref.map(x=>`<span class="xchip" aria-pressed="true">${esc(x)}</span>`).join(''):'<small style="color:var(--muted)">Nenhum estilo escolhido.</small>'}</div></section>`}
   ${pro?`<section class="xsec"><h2>Publicações</h2><p class="xd">Compartilhe novidades com suas clientes, com ou sem foto.</p><div class="row-actions"><button class="btn" data-newpost>${ic('plus')}Nova publicação</button><button class="btn ghost" data-xpro="p${a.id}">Ver meu perfil público</button></div></section>`:''}
-  ${pro?`<section class="xsec" id="x-rank"><h2>Como você aparece na busca</h2><p class="xd">Carregando…</p></section>`:''}
-  ${pro?`<section class="xsec" id="x-stats"><h2>Estatísticas do perfil</h2><p class="xd">Carregando…</p></section>`:''}
+  ${pro?`<section class="xsec" id="x-rank"><h2>Como você aparece na busca</h2><div class="sk-col" role="status" aria-label="Carregando">${sk('70%','14px')}${sk('100%','14px')}</div></section>`:''}
+  ${pro?`<section class="xsec" id="x-stats"><h2>Estatísticas do perfil</h2><div class="sk-col" role="status" aria-label="Carregando">${sk('70%','14px')}${sk('100%','14px')}</div></section>`:''}
   <section class="xsec"><h2>Plano e divulgação</h2><p class="xd">${S.reg?'Veja o status do seu cadastro, plano e anúncios.':'Escolha um plano para destacar o seu perfil e liberar mais recursos.'}</p><button class="btn ghost" data-go="${regRoute()}">${S.reg?'Ver meu plano':'Escolher plano'}</button></section>
-  </div><div class="pf2-c"><section class="xsec"><div class="xmenu">${[['favoritos','Favoritos','heart'],['eventos','Eventos','cal'],['educacao','Educação','cap'],['mercado','Mercado','store'],['network','Network','users']].concat(isAdmin()?[['admin','Painel administrativo','cog']]:[]).map(([r,t,i])=>`<button data-go="${r}">${ic(i)}<span>${t}</span>${ic('chev')}</button>`).join('')}<button data-logout class="out">${ic('out')}<span>Sair da conta</span></button></div></section>
+  </div><div class="pf2-c"><section class="xsec"><div class="xmenu">${[['favoritos','Favoritos','heart'],['eventos','Eventos','cal'],['educacao','Educação','cap'],['mercado','Mercado','store'],['network','Network','users']].concat(isAdmin()?[['admin','Painel administrativo','cog']]:[]).map(([r,t,i])=>`<button data-go="${r}">${ic(i)}<span>${t}</span>${ic('chev')}</button>`).join('')}<button data-settings>${ic('cog')}<span>Configurações</span>${ic('chev')}</button><button data-logout class="out">${ic('out')}<span>Sair da conta</span></button></div></section>
   <section class="xsec"><h2>Privacidade</h2><p class="xd">Excluir sua conta apaga seus dados, agendamentos, mensagens e anúncios.</p><button class="btn ghost sm" data-delaccount>Excluir minha conta</button></section></div></div></main>`+footer();
  if(pro){loadRank();loadStats()}
 }

@@ -2,15 +2,16 @@
 const A={tab:'visao',reg:'todos'};
 const statusPill=s=>`<span class="status ${s==='aprovado'||s==='aprovada'||s==='pago'||s==='isento'?'ok':s==='pendente'||s==='aguardando'?'':'bad'}">${esc(s[0].toUpperCase()+s.slice(1))}</span>`;
 async function adminPage(){
-  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
+  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['den','Denúncias'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
   let body='',pend=0;
   const ov=await GET('/api/admin/overview');pend=ov.pending+ov.listingsPending;
   if(A.tab==='visao'){
     body=`<div class="stats"><div class="stat"><b>${ov.accounts}</b><small>Contas criadas</small></div><div class="stat"><b>${ov.regs}</b><small>Cadastros de divulgação</small></div><div class="stat"><b>${ov.pending}</b><small>Cadastros aguardando análise</small></div><div class="stat"><b>${ov.listingsPending}</b><small>Anúncios aguardando aprovação</small></div><div class="stat"><b>${ov.active}</b><small>Perfis com plano ativo</small></div><div class="stat"><b>${BRL(ov.revenue)}</b><small>Receita mensal dos planos pagos</small></div></div>`;
   }
+  if(A.tab==='den')body=await adminDenuncias();
   if(A.tab==='cad'){
     const list=(await GET('/api/admin/registrations?status='+A.reg)).items;
-    body=`<div class="chips" style="margin-bottom:16px">${['todos','pendente','aprovado','recusado','suspenso'].map(s=>`<button class="chip ${A.reg===s?'on':''}" data-areg="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>
+    body=`<div class="row-actions" style="margin-bottom:14px"><a class="btn sm ghost" href="/api/admin/export/registrations.csv" download>${ic('download')}Exportar cadastros (planilha)</a></div><div class="chips" style="margin-bottom:16px">${['todos','pendente','aprovado','recusado','suspenso'].map(s=>`<button class="chip ${A.reg===s?'on':''}" data-areg="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>
     <div class="tw"><table><thead><tr><th>Nome</th><th>Perfil</th><th>Cidade</th><th>Plano</th><th>Pagamento</th><th>Selo</th><th>Status</th><th>Ações</th></tr></thead><tbody>${list.map(r=>{
       const pl=S.plans[r.plan]||{name:r.plan},tp=(PROFILE_TYPES.find(t=>t.id===r.tipo)||{}).name||r.tipo;
       return `<tr><td><b style="font-weight:500">${esc(r.nome)}</b><br><small style="color:var(--muted)">${esc(r.owner)} · ${esc(r.email)} · ${esc(r.tel)}</small></td><td>${esc(tp)}</td><td>${esc(r.cidade||'—')}</td><td>${esc(pl.name)}<br><small style="color:var(--muted)">${r.cycle}</small></td>
@@ -37,7 +38,7 @@ async function adminPage(){
   if(A.tab==='demo'){const dm=await GET('/api/admin/demo'),have=new Set(dm.items.map(x=>x.tipo));
     body=`<p style="color:var(--muted);max-width:60ch;margin:6px 0 16px">Abra uma conta de teste de cada categoria para ver o app como aquele perfil. Só você, logada como administradora, consegue entrar. As contas de demonstração não aparecem para o público e saem todas de uma vez no botão abaixo.</p><div class="demo-grid">${dm.tipos.map(t=>`<button class="btn ghost" data-demoin="${t.id}">${have.has(t.id)?'Entrar como ':'Criar e entrar como '}${esc(t.name)}</button>`).join('')}</div><p style="margin-top:22px"><button class="btn ghost" data-democlear>Apagar contas de demonstração${dm.items.length?' ('+dm.items.length+')':''}</button></p>`}
   if(A.tab==='mod'){const ps=(await GET('/api/admin/posts')).items;body+=`<h2 style="font-size:28px;margin-top:32px">Publicações</h2><div class="tw"><table><thead><tr><th>Publicação</th><th>Autora</th><th>Ação</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${esc(x.texto||'(só foto)')}${x.photo?` <a href="${esc(x.photo)}" target="_blank" rel="noopener">foto</a>`:''}<br><small style="color:var(--muted)">${ago(x.created_at)}</small></td><td>${esc(x.autor)}</td><td><button class="btn sm ghost" data-adelpost="${x.id}">${ic('trash')}Excluir</button></td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted)">Nenhuma publicação.</td></tr>'}</tbody></table></div>`}
-  app().innerHTML=header('admin')+`<main class="wrap" style="padding-bottom:8px"><h1 class="pg-h1">Painel administrativo</h1><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${A.tab===k}" data-atab="${k}">${l}${(k==='cad'&&ov.pending)||(k==='cont'&&ov.listingsPending)?` (${k==='cad'?ov.pending:ov.listingsPending})`:''}</button>`).join('')}</div>${body}</main>`+footer();
+  app().innerHTML=header('admin')+`<main class="wrap" style="padding-bottom:8px"><h1 class="pg-h1">Painel administrativo</h1><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${A.tab===k}" data-atab="${k}">${l}${(k==='cad'&&ov.pending)||(k==='cont'&&ov.listingsPending)||(k==='den'&&ov.reports)?` (${k==='cad'?ov.pending:k==='cont'?ov.listingsPending:ov.reports})`:''}</button>`).join('')}</div>${body}</main>`+footer();
 }
 
 /* ===== Roteador ===== */
@@ -72,7 +73,9 @@ async function route(){
   if(r==='completar-conta'){completePage(true);document.title='Complete seu cadastro | HAS BEAUTY';window.scrollTo(0,0);return}
   if(AUTH_ROUTES.includes(r)){authPage(r);document.title=(r==='entrar'?'Entrar':'Criar conta')+' | HAS BEAUTY';return}
   const pages={home:homePage,mercado:mercadoPage,network:netPage,radar:radarPage,busca:searchPage,favoritos:favPage,cadastro:signupPage,'meu-perfil':meuPerfil,admin:adminPage,'configurar-perfil':()=>setupPage(),agendamentos:agendaPage,mensagens:msgPage,perfil:perfilPage,profissional:()=>proPage(arg)};
-  try{await (MODS[r]?modPage(r):pages[r]())}
+  let done=false;const snap=app().innerHTML;
+  const skT=AUTHY.includes(r)?0:setTimeout(()=>{if(!done&&seq===routeSeq&&app().innerHTML===snap){app().innerHTML=skelPage(r);window.scrollTo(0,0)}},90);
+  try{try{await (MODS[r]?modPage(r):pages[r]())}finally{done=true;clearTimeout(skT)}}
   catch(e){
     if(seq!==routeSeq||e.status===401)return;
     app().innerHTML=header(r)+`<main class="wrap"><div class="empty-state mt40"><p>${esc(e.status!==undefined?(e.message||'Não foi possível carregar.'):'Não foi possível abrir esta página agora. Toque em tentar de novo.')}</p><button class="btn" data-retry>Tentar de novo</button></div></main>`+footer();
@@ -158,7 +161,7 @@ document.addEventListener('click',e=>{
   if(el=t.closest('[data-demoin]')){act(async()=>{applyMe(await POST('/api/admin/demo',{tipo:el.dataset.demoin}));toast('Modo demonstração aberto');go(isPro(S.acc)?'configurar-perfil':'meu-perfil')});return}
   if(el=t.closest('[data-demoexit]')){act(async()=>{applyMe(await POST('/api/demo/exit',{}));toast('De volta como administradora');go('admin')});return}
   if(el=t.closest('[data-democlear]')){act(async()=>{const r=await POST('/api/admin/demo/clear',{});toast(r.removed?'Contas de demonstração apagadas':'Não havia contas de demonstração');adminPage()});return}
-  if(el=t.closest('[data-reg]')){const [id,st]=el.dataset.reg.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{status:st});toast('Status atualizado: '+st);adminPage()});return}
+  if(el=t.closest('[data-reg]')){const [id,st]=el.dataset.reg.split(':');if(st==='recusado'||st==='suspenso'){askMotivo(id,st);return}act(async()=>{await PATCH('/api/admin/registrations/'+id,{status:st});toast('Status atualizado: '+st);adminPage()});return}
   if(el=t.closest('[data-regpay]')){const [id,st]=el.dataset.regpay.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{pay_status:st});toast('Pagamento atualizado');adminPage()});return}
   if(el=t.closest('[data-lst]')){const [id,st]=el.dataset.lst.split(':');act(async()=>{await PATCH('/api/admin/listings/'+id,{status:st});toast('Anúncio '+st);adminPage()});return}
   if(el=t.closest('[data-rev]')){const [id,st]=el.dataset.rev.split(':');act(async()=>{await PATCH('/api/admin/reviews/'+id,{status:st});toast('Avaliação '+st);adminPage()});return}
@@ -200,7 +203,7 @@ document.addEventListener('submit',e=>{
     const mod=f.dataset.mod,F=FORMS[mod],g=k=>{const x=$('#lf-'+k);return x?x.value.trim():''};
     const body={mod,title:g('title'),desc:g('desc'),cat:g('cat'),cidade:g('cidade'),uf:g('uf'),date:g('date'),end:g('end'),tags:g('tags')};
     (F.extra||[]).forEach(k=>body[k]=g(k));
-    act(async()=>{try{const r=await POST('/api/listings',body);closeSheet();toast(r.status==='aprovado'?'Publicado!':'Enviado para aprovação da equipe');if(CUR==='meu-perfil'||CUR==='network'||MODS[CUR])route()}catch(er){if(er.fields&&Object.keys(er.fields).length)openListingForm(mod,er.fields,body);else toast(er.message)}});
+    act(async()=>{try{const eid=f.dataset.edit,r=eid?await PUT('/api/listings/'+eid,body):await POST('/api/listings',body);closeSheet();toast(eid?(r.status==='pendente'?'Alterações enviadas para nova aprovação':'Anúncio atualizado'):r.status==='aprovado'?'Publicado!':'Enviado para aprovação da equipe');if(CUR==='meu-perfil'||CUR==='network'||MODS[CUR])route()}catch(er){if(er.fields&&Object.keys(er.fields).length)openListingForm(mod,er.fields,body,f.dataset.edit||'');else toast(er.message)}});
   }
 });
 addEventListener('hashchange',route);

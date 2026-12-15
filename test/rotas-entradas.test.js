@@ -4,7 +4,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const lista = f => { const m = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/\[((?:\s*'[a-z]+'\s*,?)+)\]\s*\.forEach\(r => require\('\.{1,2}\/routes\//); return m ? [...m[1].matchAll(/'([a-z]+)'/g)].map(x => x[1]).sort() : null; };
+const lista = f => { const m = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/\[((?:\s*'[a-z0-9]+'\s*,?)+)\]\s*\.forEach\(r => require\('\.{1,2}\/routes\//); return m ? [...m[1].matchAll(/'([a-z0-9]+)'/g)].map(x => x[1]).sort() : null; };
 test('server.js e api/index.js carregam as mesmas rotas', () => {
   const a = lista('server.js'), b = lista('api/index.js');
   assert.ok(a && b, 'lista de rotas não encontrada');

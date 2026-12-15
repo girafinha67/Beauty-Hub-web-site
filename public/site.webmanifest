@@ -11,7 +11,8 @@
   {
    "src": "/icon-192.png",
    "sizes": "192x192",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
    "src": "/icon-512.png",
@@ -23,6 +24,46 @@
    "src": "/favicon.svg",
    "sizes": "any",
    "type": "image/svg+xml"
+  }
+ ],
+ "id": "/",
+ "scope": "/",
+ "categories": [
+  "beauty",
+  "lifestyle",
+  "business"
+ ],
+ "orientation": "portrait-primary",
+ "shortcuts": [
+  {
+   "name": "Agendamentos",
+   "url": "/#agendamentos",
+   "icons": [
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Buscar profissionais",
+   "url": "/#busca",
+   "icons": [
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Mensagens",
+   "url": "/#mensagens",
+   "icons": [
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
   }
  ]
 }

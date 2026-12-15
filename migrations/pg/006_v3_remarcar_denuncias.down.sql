@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS reports;
+ALTER TABLE listings DROP COLUMN IF EXISTS paused;
+ALTER TABLE reviews DROP COLUMN IF EXISTS reply_at;
+ALTER TABLE reviews DROP COLUMN IF EXISTS reply_text;
+ALTER TABLE appointments DROP COLUMN IF EXISTS reschedules;

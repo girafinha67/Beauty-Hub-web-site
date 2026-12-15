@@ -18,13 +18,38 @@ const MODS = {
 };
 const list = (v, n, max) => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => V.str(x, max)).filter(Boolean).slice(0, n);
 
+/* Validação dos campos de um anúncio (usada ao criar e ao editar). `cur` é o anúncio atual na edição: uma data que já era a dele não é recusada por estar no passado. */
+function parseListing(b, M, cur) {
+  const E = {}, today = D.nowLocal().date;
+  const title = V.str(b.title, 120), desc = V.str(b.desc, 600), cat = V.str(b.cat, 40), cidade = V.str(b.cidade, 80);
+  if (title.length < 3) E.title = 'Informe o título.';
+  if (desc.length < 10) E.desc = 'Descreva em pelo menos 10 caracteres.';
+  if (!M.cats.includes(cat)) E.cat = 'Escolha a categoria.';
+  if (!cidade) E.cidade = 'Informe a cidade.';
+  if (!UFS.includes(b.uf)) E.uf = 'Escolha a UF.';
+  let date = '', end = '';
+  if (M.date) {
+    date = V.str(b.date, 10);
+    if (date ? !V.isDate(date) : M.date === 'req') E.date = 'Informe a data.';
+    else if (date && date < today && !(cur && cur.date === date)) E.date = 'A data não pode ser no passado.';
+    end = V.str(b.end, 10);
+    if (M.end && end) { if (!V.isDate(end) || end < date) E.end = 'A data final deve ser igual ou depois da inicial.'; } else end = '';
+  }
+  let modal = '', nivel = '', stxt = '', atend = '', envio = '', marca = '', price = null;
+  if (M.course) { modal = ['Presencial', 'Online', 'Híbrido'].includes(b.modal) ? b.modal : ''; nivel = ['Iniciante', 'Intermediário', 'Avançado'].includes(b.nivel) ? b.nivel : ''; if (!modal) E.modal = 'Escolha a modalidade.'; if (!nivel) E.nivel = 'Escolha o nível.'; }
+  if (M.champ) { stxt = ['Inscrições abertas', 'Inscrições encerradas', 'Em breve'].includes(b.stxt) ? b.stxt : ''; if (!stxt) E.stxt = 'Escolha a situação das inscrições.'; }
+  if (M.shop) { atend = ATEND.includes(b.atend) ? b.atend : ''; envio = ENVIO.includes(b.envio) ? b.envio : ''; if (!atend) E.atend = 'Escolha o tipo de atendimento.'; if (!envio) E.envio = 'Escolha o envio.'; }
+  if (M.price) { marca = V.str(b.marca, 60); price = parseFloat(String(b.price).replace(',', '.')); if (!marca) E.marca = 'Informe a marca.'; if (!(price > 0)) E.price = 'Informe o preço de referência.'; }
+  return { E, v: { title, desc, cat, cidade, date, end, modal, nivel, stxt, atend, envio, marca, price } };
+}
+
 R.get('/api/listings', { cache: 5000 }, async ctx => {
   const mod = ctx.query.mod;
   if (!MODS[mod]) throw new HttpError(400, 'Módulo inválido.');
   const me = ctx.account ? ctx.account.id : 0;
   const limit = Math.min(Math.max(+ctx.query.limit || 500, 1), 500), offset = Math.max(+ctx.query.offset || 0, 0);
   const rows = await visibleListings('AND l.mod=? ORDER BY l.featured DESC, COALESCE(NULLIF(l.date,\'\'),\'9999\') , l.id DESC LIMIT ? OFFSET ?', mod, limit, offset);
-  const total = (await D.one(`SELECT COUNT(*) n FROM listings l WHERE l.status='aprovado' AND l.hidden=0 AND l.mod=?`, mod)).n;
+  const total = (await D.one(`SELECT COUNT(*) n FROM listings l WHERE l.status='aprovado' AND l.hidden=0 AND l.paused=0 AND l.mod=?`, mod)).n;
   return { items: rows.map(l => D.listingJson(l, me)), total, offset, limit };
 });
 
@@ -39,32 +64,43 @@ R.post('/api/listings', { auth: true }, async ctx => {
   if (me.role !== 'admin' && M.tipo && !(reg && reg.status === 'aprovado' && [M.tipo, ...(M.alt || [])].includes(reg.tipo)))
     throw new HttpError(403, 'Seu cadastro precisa estar aprovado neste tipo de perfil para publicar aqui.');
   if (me.role !== 'admin' && (await D.one('SELECT COUNT(*) n FROM listings WHERE owner_id=?', me.id)).n >= 30) throw new HttpError(429, 'Limite de anúncios atingido.');
-  const E = {}, today = D.nowLocal().date;
-  const title = V.str(b.title, 120), desc = V.str(b.desc, 600), cat = V.str(b.cat, 40), cidade = V.str(b.cidade, 80);
-  if (title.length < 3) E.title = 'Informe o título.';
-  if (desc.length < 10) E.desc = 'Descreva em pelo menos 10 caracteres.';
-  if (!M.cats.includes(cat)) E.cat = 'Escolha a categoria.';
-  if (!cidade) E.cidade = 'Informe a cidade.';
-  if (!UFS.includes(b.uf)) E.uf = 'Escolha a UF.';
-  let date = '', end = '';
-  if (M.date) {
-    date = V.str(b.date, 10);
-    if (date ? !V.isDate(date) : M.date === 'req') E.date = 'Informe a data.';
-    else if (date && date < today) E.date = 'A data não pode ser no passado.';
-    end = V.str(b.end, 10);
-    if (M.end && end) { if (!V.isDate(end) || end < date) E.end = 'A data final deve ser igual ou depois da inicial.'; } else end = '';
-  }
-  let modal = '', nivel = '', stxt = '', atend = '', envio = '', marca = '', price = null;
-  if (M.course) { modal = ['Presencial', 'Online', 'Híbrido'].includes(b.modal) ? b.modal : ''; nivel = ['Iniciante', 'Intermediário', 'Avançado'].includes(b.nivel) ? b.nivel : ''; if (!modal) E.modal = 'Escolha a modalidade.'; if (!nivel) E.nivel = 'Escolha o nível.'; }
-  if (M.champ) { stxt = ['Inscrições abertas', 'Inscrições encerradas', 'Em breve'].includes(b.stxt) ? b.stxt : ''; if (!stxt) E.stxt = 'Escolha a situação das inscrições.'; }
-  if (M.shop) { atend = ATEND.includes(b.atend) ? b.atend : ''; envio = ENVIO.includes(b.envio) ? b.envio : ''; if (!atend) E.atend = 'Escolha o tipo de atendimento.'; if (!envio) E.envio = 'Escolha o envio.'; }
-  if (M.price) { marca = V.str(b.marca, 60); price = parseFloat(String(b.price).replace(',', '.')); if (!marca) E.marca = 'Informe a marca.'; if (!(price > 0)) E.price = 'Informe o preço de referência.'; }
+  const { E, v } = parseListing(b, M);
   if (Object.keys(E).length) throw new HttpError(422, 'Confira os campos.', E);
+  const { title, desc, cat, cidade, date, end, modal, nivel, stxt, atend, envio, marca, price } = v;
   const r = await D.run(`INSERT INTO listings(owner_id,mod,title,"desc",cat,city,date,"end",modal,nivel,stxt,atend,envio,marca,price,tags,prods,status,created_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, me.id, b.mod, title, desc, cat, `${cidade} - ${b.uf}`, date || null, end || null, modal, nivel, stxt, atend, envio, marca, price,
     JSON.stringify(list(b.tags, 8, 30)), JSON.stringify(M.prods ? list(b.prods, 8, 30) : []), me.role === 'admin' ? 'aprovado' : 'pendente', D.now());
   if (me.role !== 'admin') for (const a of await D.all(`SELECT id FROM accounts WHERE role='admin'`)) await D.notify(a.id, 'admin', `Novo anúncio aguardando aprovação: ${title}.`, 'admin');
   return { id: 'l' + Number(r.lastInsertRowid), status: me.role === 'admin' ? 'aprovado' : 'pendente' };
+});
+
+const listingOf = async id => { const m = String(id).match(/^l(\d+)$/), l = m && await D.one('SELECT * FROM listings WHERE id=?', +m[1]); return l || null; };
+/* Editar o próprio anúncio. Anúncio aprovado só volta para análise se o título ou a descrição mudarem; anúncio recusado volta sempre (é o "reenviar"). */
+R.put('/api/listings/:id', { auth: true }, async ctx => {
+  const me = ctx.account, l = await listingOf(ctx.params.id);
+  if (!l || l.owner_id !== me.id) throw new HttpError(404, 'Anúncio não encontrado.');
+  const b = ctx.body, M = MODS[l.mod];
+  if (b.mod !== undefined && b.mod !== l.mod) throw new HttpError(422, 'Não é possível trocar o tipo do anúncio. Crie um novo.', { mod: 'O tipo do anúncio não pode mudar.' });
+  const { E, v } = parseListing(b, M, l);
+  if (Object.keys(E).length) throw new HttpError(422, 'Confira os campos.', E);
+  let status = l.status;
+  if (me.role !== 'admin') {
+    if (l.status === 'recusado') status = 'pendente';
+    else if (l.status === 'aprovado' && (v.title !== l.title || v.desc !== l.desc)) status = 'pendente';
+  }
+  await D.run(`UPDATE listings SET title=?, "desc"=?, cat=?, city=?, date=?, "end"=?, modal=?, nivel=?, stxt=?, atend=?, envio=?, marca=?, price=?, tags=?, prods=?, status=? WHERE id=?`,
+    v.title, v.desc, v.cat, `${v.cidade} - ${b.uf}`, v.date || null, v.end || null, v.modal, v.nivel, v.stxt, v.atend, v.envio, v.marca, v.price,
+    JSON.stringify(list(b.tags, 8, 30)), JSON.stringify(M.prods ? list(b.prods, 8, 30) : D.json(l.prods, [])), status, l.id);
+  if (status === 'pendente' && l.status !== 'pendente') for (const a of await D.all(`SELECT id FROM accounts WHERE role='admin'`)) await D.notify(a.id, 'admin', `Anúncio editado aguardando aprovação: ${v.title}.`, 'admin');
+  return { ok: true, status };
+});
+/* Pausar / reativar: some das listas públicas sem excluir (e sem passar de novo pela análise). */
+R.post('/api/listings/:id/pause', { auth: true }, async ctx => {
+  const l = await listingOf(ctx.params.id);
+  if (!l || l.owner_id !== ctx.account.id) throw new HttpError(404, 'Anúncio não encontrado.');
+  if (typeof ctx.body.on !== 'boolean') throw new HttpError(400, 'Informe se quer pausar (on: true) ou reativar (on: false).');
+  await D.run('UPDATE listings SET paused=? WHERE id=?', ctx.body.on ? 1 : 0, l.id);
+  return { ok: true, paused: ctx.body.on };
 });
 
 R.post('/api/listings/:id/delete', { auth: true }, async ctx => {
@@ -75,7 +111,7 @@ R.post('/api/listings/:id/delete', { auth: true }, async ctx => {
 });
 
 R.post('/api/listings/:id/interest', { auth: true }, async ctx => {
-  const m = ctx.params.id.match(/^l(\d+)$/), l = m && await D.one(`SELECT * FROM listings WHERE id=? AND status='aprovado' AND hidden=0`, +m[1]);
+  const m = ctx.params.id.match(/^l(\d+)$/), l = m && await D.one(`SELECT * FROM listings WHERE id=? AND status='aprovado' AND hidden=0 AND paused=0`, +m[1]);
   if (!l) throw new HttpError(404, 'Anúncio não encontrado.');
   const had = await D.one('SELECT 1 FROM interests WHERE account_id=? AND listing_id=?', ctx.account.id, l.id);
   if (had) await D.run('DELETE FROM interests WHERE account_id=? AND listing_id=?', ctx.account.id, l.id);
@@ -132,7 +168,7 @@ const threadId = async s => { const m = String(s).match(/^t(\d+)$/); const t = m
 R.get('/api/threads/:id', async ctx => {
   const t = await threadId(ctx.params.id);
   const by = (await D.one(`SELECT ${authorName} AS n FROM accounts a LEFT JOIN setups s ON s.account_id=a.id WHERE a.id=?`, t.author_id)).n;
-  const replies = await D.all(`SELECT ${authorName} AS "by", r.body, r.created_at AS at FROM replies r JOIN accounts a ON a.id=r.author_id LEFT JOIN setups s ON s.account_id=a.id WHERE r.thread_id=? ORDER BY r.id LIMIT 200`, t.id);
+  const replies = await D.all(`SELECT r.id AS id, ${authorName} AS "by", r.body, r.created_at AS at FROM replies r JOIN accounts a ON a.id=r.author_id LEFT JOIN setups s ON s.account_id=a.id WHERE r.thread_id=? ORDER BY r.id LIMIT 200`, t.id);
   return { id: 't' + t.id, q: t.question, by, at: t.created_at, tag: t.tag, replies };
 });
 R.post('/api/threads/:id/replies', { auth: true }, async ctx => {

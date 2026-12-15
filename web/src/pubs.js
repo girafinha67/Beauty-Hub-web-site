@@ -6,7 +6,7 @@ const NOTA_L={5:'Muito satisfeito',4:'Satisfeito',3:'Pouco satisfeito',2:'Insati
 const starsRow=n=>Array.from({length:5},(_,i)=>`<span class="${i<n?'on':''}">${ic('star','fill')}</span>`).join('');
 function postCard(p,who){
   return `<article class="post"><header>${avatarHTML(who.photo,who.name)}<div><b>${esc(who.name)}</b><small>${ago(p.at)}</small></div></header>
-   ${p.texto?`<p>${esc(p.texto)}</p>`:''}${p.photo?`<img src="${esc(p.photo)}" alt="Foto da publicação de ${esc(who.name)}" loading="lazy">`:''}</article>`;
+   ${p.texto?`<p>${esc(p.texto)}</p>`:''}${p.photo?`<img src="${esc(p.photo)}" alt="Foto da publicação de ${esc(who.name)}" loading="lazy">`:''}${who.own||!p.id?'':`<footer class="post-f"><button type="button" class="linkbtn mute" data-report="post:${p.id}">${ic('flag')}Denunciar</button></footer>`}</article>`;
 }
 const SEAL='<svg class="pcc-seal" viewBox="0 0 24 24" role="img" aria-label="Perfil verificado"><path fill="#C9A24B" d="M12 1.5l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L22.9 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 22.9l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1.1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m8 12.3 2.8 2.8L16.2 9.6"/></svg>';
 const LINKI='<svg class="pcc-li" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
@@ -16,7 +16,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 function ppCard(p){
   const f=S.follows.includes(p.id),handle=p.ig?'@'+String(p.ig).replace(/^@/,''):'',
     link=p.ig?['https://instagram.com/'+String(p.ig).replace(/^@/,''),'instagram.com/'+String(p.ig).replace(/^@/,'')]:(p.agenda?[p.agenda,String(p.agenda).replace(/^https?:\/\//,'').replace(/\/$/,'')]:null);
-  return `<section class="pcc">
+  return `<section class="pcc bh">
    <div class="pcc-cover">${p.banner?`<img class="bn-img" src="${esc(p.banner)}" alt="" decoding="async">`:''}${p.verified?`<span class="lq" title="Perfil verificado pelo HAS BEAUTY">${ic('shield')}Selo Lash Quality</span>`:''}</div>
    <div class="pcc-body">
     <div class="pcc-av">${avatarHTML(p.photo,p.name,'xl')}</div>
@@ -53,7 +53,7 @@ async function proPage(id){
      ${tot?`<div class="pp-sum"><div><b>${rateTxt(p)}</b><div class="stars">${starsRow(Math.round(p.rating))}</div></div><div class="mid">${notaTxt(p.rating)}</div><div class="end"><b>${tot}</b> avaliaç${tot===1?'ão':'ões'} feita${tot===1?'':'s'}</div></div>
      <div class="pp-dist">${[5,4,3,2,1].map(n=>`<div><span>${n}</span><i><u style="width:${tot?Math.round((dist[n]||0)/tot*100):0}%"></u></i><em>${NOTA_L[n]}</em></div>`).join('')}</div>`:`<div class="empty-state">Ainda sem avaliações. Clientes avaliam depois de um atendimento concluído.</div>`}
      <div class="pp-safe"><b>${ic('shield')}Avaliações seguras</b><p>Só avalia quem teve um atendimento concluído pelo HAS BEAUTY, e a equipe revisa o conteúdo. Compartilhe sua experiência com tranquilidade.</p></div>
-     ${list.length?`<h3 class="pp-h2">Mais recentes</h3><div class="stack">${list.map(r=>`<div class="pp-rev"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b><small>${ago(r.at)}</small><div class="rate">${r.nota} ${ic('star','fill')} ${NOTA_L[r.nota]||''}</div>${r.texto?`<p>${esc(r.texto)}</p>`:''}</div></div>`).join('')}</div>`:''}`;
+     ${list.length?`<h3 class="pp-h2">Mais recentes</h3><div class="stack">${list.map(r=>`<div class="pp-rev"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b><small>${ago(r.at)}</small><div class="rate">${r.nota} ${ic('star','fill')} ${NOTA_L[r.nota]||''}</div>${r.texto?`<p>${esc(r.texto)}</p>`:''}${revReplyHTML(r,p.own)}${p.own||!r.id?'':`<button type="button" class="linkbtn mute" data-report="avaliacao:${r.id}">${ic('flag')}Denunciar</button>`}</div></div>`).join('')}</div>`:''}`;
   }
   const ext=(h,l,k)=>`<a class="btn ghost" href="${esc(h)}" target="_blank" rel="noopener noreferrer"${k?` data-track="${k}"`:''}>${l}</a>`;
   trackPro(p.id,'view');
@@ -63,7 +63,7 @@ async function proPage(id){
      <div class="pp-rec-b">${last?`<div class="pp-mini"><b>${last.nota} ★ · ${ago(last.at)}</b><span>${esc((last.texto||NOTA_L[last.nota]||'').slice(0,60))}</span></div>`:''}<button class="btn ghost" data-pptab="aval">Ler avaliações</button></div></div>`:''}
    <div class="pp-info"><div class="pp-box"><small>${ic('tag')} Valores</small><span>a partir de</span><b class="pr">${svc?brl0(svc.p):'—'}</b><span>${svc?durTxt(svc.d):''}</span></div>
     <div class="pp-box"><small>${ic('pin')} Localização</small><b>${esc(p.city)}</b><span>${esc(at)}</span></div></div>
-   <div class="row-actions">${p.own?'':`<button class="btn ghost" data-msg="${p.acc}" data-track="message" data-track-pro="${p.id}">${ic('chat')}Mensagem</button>`}${p.wa?ext('https://wa.me/'+p.wa,ic('chat')+'WhatsApp','whatsapp'):''}${p.ig?ext('https://instagram.com/'+p.ig,'Instagram','instagram'):''}${p.agenda?ext(p.agenda,ic('cal')+'Agenda online','agenda'):''}${favBtn(p.id)}</div>
+   <div class="row-actions">${p.own?'':`<button class="btn ghost" data-msg="${p.acc}" data-track="message" data-track-pro="${p.id}">${ic('chat')}Mensagem</button>`}${p.wa?ext('https://wa.me/'+p.wa,ic('chat')+'WhatsApp','whatsapp'):''}${p.ig?ext('https://instagram.com/'+p.ig,'Instagram','instagram'):''}${p.agenda?ext(p.agenda,ic('cal')+'Agenda online','agenda'):''}${favBtn(p.id)}<button class="btn ghost" data-share="${p.id}">${ic('share')}Compartilhar</button>${p.own?'':`<button class="btn ghost mute" data-report="perfil:${p.id}">${ic('flag')}Denunciar</button>`}</div>
    <div class="tabs pp-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${PP.tab===k}" data-pptab="${k}">${l}${k==='aval'&&tot?`<small>(${tot})</small>`:''}</button>`).join('')}</div>
    ${body}</main>
    <div class="pp-bar"><div><small>a partir de</small><b>${svc?brl0(svc.p):'—'}</b>${svc?`<small>(${durTxt(svc.d)})</small>`:''}</div>${p.own?`<button class="btn" data-go="meu-perfil">Gerenciar perfil</button>`:`<button class="btn" data-xbook="${p.id}" data-track="book" data-track-pro="${p.id}">Solicitar horário</button>`}</div>`;

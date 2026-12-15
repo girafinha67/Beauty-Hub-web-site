@@ -41,14 +41,14 @@ function openItem(id){
   openSheet(`${closeBtn}<div class="body"><span class="badge">${esc(badgeOf(it))}</span><h2>${esc(it.title)}</h2><p style="margin:0;color:var(--muted)">${esc(it.desc)}</p>
    <div class="facts">${facts.map(([a,b])=>`<div class="fact"><small>${a}</small>${esc(b)}</div>`).join('')}</div>
    ${(it.tags||[]).length?`<div class="tags">${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
-   <div class="row-actions">${it.mine?'':act}${it.mine?'':`<button class="btn ghost" data-msg="${it.owner}">${ic('chat')}Falar com o responsável</button>`}${favBtn(it.id)}</div>
+   <div class="row-actions">${it.mine?'':act}${it.mine?'':`<button class="btn ghost" data-msg="${it.owner}">${ic('chat')}Falar com o responsável</button>`}${favBtn(it.id)}${it.mine?'':`<button class="btn ghost mute" data-report="anuncio:${it.id}">${ic('flag')}Denunciar</button>`}</div>
    <p class="note">Inscrição, compra e pagamento acontecem direto com o responsável, fora do HAS BEAUTY.</p></div>`);
 }
 async function openThread(id){
   const t=await GET('/api/threads/'+id);
   openSheet(`${closeBtn}<div class="body"><span class="tag">${esc(t.tag)}</span><h2>${esc(t.q)}</h2><small style="color:var(--muted)">${esc(t.by)} · ${ago(t.at)}</small>
-   <div class="stack">${t.replies.length?t.replies.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${initials(r.by)}</div><div><b>${esc(r.by)}</b> <small>${ago(r.at)}</small><p style="margin:2px 0 0">${esc(r.body)}</p></div></div>`).join(''):'<p class="note">Ainda sem respostas. Seja a primeira.</p>'}</div>
-   <div class="f"><label for="reply-t">Sua resposta</label><textarea id="reply-t" maxlength="1000" style="min-height:80px"></textarea></div><div class="row-actions"><button class="btn" data-reply="${t.id}">Responder</button></div></div>`);
+   <div class="stack">${t.replies.length?t.replies.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${initials(r.by)}</div><div style="flex:1;min-width:0"><b>${esc(r.by)}</b> <small>${ago(r.at)}</small><p style="margin:2px 0 0">${esc(r.body)}</p>${r.id?`<button type="button" class="linkbtn mute" data-report="resposta:${r.id}">${ic('flag')}Denunciar</button>`:''}</div></div>`).join(''):'<p class="note">Ainda sem respostas. Seja a primeira.</p>'}</div>
+   <div class="f"><label for="reply-t">Sua resposta</label><textarea id="reply-t" maxlength="1000" style="min-height:80px"></textarea></div><div class="row-actions"><button class="btn" data-reply="${t.id}">Responder</button><button class="btn ghost mute" data-report="thread:${t.id}">${ic('flag')}Denunciar pergunta</button></div></div>`);
 }
 const INFO={
  sobre:['Sobre o HAS BEAUTY','<p>O HAS BEAUTY conecta clientes, profissionais, educadoras, lojas, marcas, eventos e campeonatos do mercado da beleza. Começamos pelo segmento Lash e a estrutura já prevê novas categorias.</p>'],
@@ -140,10 +140,10 @@ async function meuPerfil(){
     const okMod=TIPO_MOD[u.tipo],can=okMod&&u.status==='aprovado';
     const stl={pendente:'Em análise',aprovado:'Publicado',recusado:'Recusado'};
     body=`${okMod?`<div class="row-actions"><button class="btn sm" data-newlisting="${okMod}" ${can?'':'disabled'}>Novo ${FORMS[okMod].label}</button>${can?'':'<small style="color:var(--muted)">Disponível depois da aprovação do cadastro.</small>'}</div>`:''}
-     ${MYLIST.length?`<div class="stack">${MYLIST.map(l=>`<div class="row-card"><div style="flex:1;min-width:0"><h3>${esc(l.title)}</h3><small>${MOD_NAME[l.mod]} · ${stl[l.status]||l.status}${l.hidden?' · oculto':''}${l.date?' · '+dateLabel(l):''}</small></div><button class="btn sm ghost" data-dellisting="${l.id}" aria-label="Excluir ${esc(l.title)}">${ic('trash')}</button></div>`).join('')}</div>`:`<p class="note">Você ainda não publicou anúncios.</p>`}`;
+     ${MYLIST.length?`<div class="stack">${MYLIST.map(l=>`<div class="row-card"><div style="flex:1;min-width:0"><h3>${esc(l.title)}</h3><small>${MOD_NAME[l.mod]} · ${stl[l.status]||l.status}${l.paused?' · pausado':''}${l.hidden?' · oculto':''}${l.date?' · '+dateLabel(l):''}</small></div><div class="row-actions" style="flex:none"><button class="btn sm ghost" data-editlisting="${l.id}" aria-label="Editar ${esc(l.title)}">${ic('edit')}</button><button class="btn sm ghost" data-pauselisting="${l.id}:${l.paused?0:1}" aria-label="${l.paused?'Reativar':'Pausar'} ${esc(l.title)}">${ic(l.paused?'play':'pause')}</button><button class="btn sm ghost" data-dellisting="${l.id}" aria-label="Excluir ${esc(l.title)}">${ic('trash')}</button></div></div>`).join('')}</div>`:`<p class="note">Você ainda não publicou anúncios.</p>`}`;
   }
   if(PT==='servicos')body=`${svcManage(svcAll,svcs.length<svcAll.length?`<p class="locked">${ic('lock')}O plano ${esc(P.name)} exibe até ${x.proc} procedimentos. ${svcAll.length-svcs.length} ficam ocultos.</p>`:'')}`;
-  if(PT==='avaliacoes')body=x.avaliacoes?(rev.length?`<div class="stack">${rev.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b> <span class="rate">${ic('star','fill')} ${r.nota}</span> <small>${ago(r.at)}</small>${r.texto?`<p style="margin:2px 0 0">${esc(r.texto)}</p>`:''}</div></div>`).join('')}</div>`:`<div class="empty-state">Ainda sem avaliações. Clientes avaliam depois de um atendimento concluído.</div>`):`<p class="locked">${ic('lock')}Avaliações de clientes estão disponíveis a partir do plano ${esc((firstWith('avaliacoes')||{}).name||'superior')}, com o plano ativo.</p>`;
+  if(PT==='avaliacoes')body=x.avaliacoes?(rev.length?`<div class="stack">${rev.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b> <span class="rate">${ic('star','fill')} ${r.nota}</span> <small>${ago(r.at)}</small>${r.texto?`<p style="margin:2px 0 0">${esc(r.texto)}</p>`:''}${revReplyHTML(r,true)}</div></div>`).join('')}</div>`:`<div class="empty-state">Ainda sem avaliações. Clientes avaliam depois de um atendimento concluído.</div>`):`<p class="locked">${ic('lock')}Avaliações de clientes estão disponíveis a partir do plano ${esc((firstWith('avaliacoes')||{}).name||'superior')}, com o plano ativo.</p>`;
   if(PT==='fotos'){
     const g=st.gallery||[],max=x.galeria?20:3;
     body=`<div class="gal">${g.map(p=>`<div class="gt"><img src="${esc(p.url)}" alt="Foto do trabalho" loading="lazy"><button class="gdel" data-delphoto="${p.id}" aria-label="Remover foto">${ic('trash')}</button>${svcAll.length?`<select class="gsel" data-galsvc="${p.id}" aria-label="Serviço desta foto"><option value="0">Sem serviço</option>${svcAll.map(s=>`<option value="${s.id}"${p.svc===s.id?' selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}</div>`).join('')}${g.length<max?`<label class="gal-add">${ic('camera')}<span>Adicionar foto</span><input type="file" accept="image/jpeg,image/png,image/webp" data-galadd hidden></label>`:''}</div><p style="color:var(--muted);font-size:13px">${g.length} de ${max} fotos. ${x.galeria?'Galeria ampliada do seu plano.':'Planos com galeria liberam mais fotos.'}</p>`;
@@ -166,14 +166,14 @@ async function meuPerfil(){
 }
 
 /* ===== Novo anúncio ===== */
-function openListingForm(mod,E={},v={}){
+function openListingForm(mod,E={},v={},editId=''){
   const F=FORMS[mod];if(!F)return;
   const val=k=>esc(v[k]==null?'':v[k]);
   const err=k=>E[k]?`<div class="err" role="alert">${esc(E[k])}</div>`:'';
   const sel=(k,label,opts)=>`<div class="f"><label for="lf-${k}">${label}</label><select id="lf-${k}"><option value="">Selecione</option>${opts.map(o=>`<option ${v[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>${err(k)}</div>`;
   const inp=(k,label,type='text',attrs='')=>`<div class="f"><label for="lf-${k}">${label}</label><input id="lf-${k}" type="${type}" value="${val(k)}" ${attrs}>${err(k)}</div>`;
   const today=isoDate(today_());
-  openSheet(`${closeBtn}<div class="body"><h2>Novo ${F.label}</h2><form class="form" id="listing-form" data-mod="${mod}" novalidate>
+  openSheet(`${closeBtn}<div class="body"><h2>${editId?'Editar':'Novo'} ${F.label}</h2><form class="form" id="listing-form" data-mod="${mod}"${editId?` data-edit="${esc(editId)}"`:''} novalidate>
    ${inp('title','Título','text','maxlength="120"')}
    <div class="f"><label for="lf-desc">Descrição</label><textarea id="lf-desc" maxlength="600" style="min-height:90px">${val('desc')}</textarea>${err('desc')}</div>
    ${sel('cat','Categoria',F.cats)}
@@ -182,6 +182,6 @@ function openListingForm(mod,E={},v={}){
    ${(F.extra||[]).map(k=>OPTS[k]?sel(k,EXTRA_LABEL[k],OPTS[k]):k==='price'?inp(k,EXTRA_LABEL[k],'number','min="0" step="0.01" inputmode="decimal"'):inp(k,EXTRA_LABEL[k])).join('')}
    ${inp('tags','Etiquetas (separe por vírgula, opcional)')}
    <p class="note">${mod==='network'?'Encontros passam por aprovação da equipe antes de aparecer.':'Seu anúncio passa por aprovação da equipe antes de aparecer.'}</p>
-   <button class="btn" type="submit">Enviar para aprovação</button></form></div>`);
+   <button class="btn" type="submit">${editId?'Salvar alterações':'Enviar para aprovação'}</button></form></div>`);
 }
 const today_=()=>new Date();

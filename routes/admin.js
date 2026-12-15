@@ -16,7 +16,8 @@ R.get('/api/admin/overview', A, async () => {
     accounts: (await D.one('SELECT COUNT(*) n FROM accounts')).n, regs: regs.length,
     pending: regs.filter(r => r.status === 'pendente').length, active: act.length,
     listingsPending: (await D.one(`SELECT COUNT(*) n FROM listings WHERE status='pendente'`)).n,
-    appointments: (await D.one('SELECT COUNT(*) n FROM appointments')).n, revenue: Math.round(rev * 100) / 100
+    appointments: (await D.one('SELECT COUNT(*) n FROM appointments')).n, revenue: Math.round(rev * 100) / 100,
+    reports: (await D.one(`SELECT COUNT(*) n FROM reports WHERE status='aberta'`)).n
   };
 });
 
@@ -38,9 +39,10 @@ R.patch('/api/admin/registrations/:id', A, async ctx => {
     if (b.status !== undefined) {
       if (!REG_STATUS.includes(b.status)) throw new HttpError(400, 'Status inválido.');
       await D.run('UPDATE registrations SET status=?, updated_at=? WHERE id=?', b.status, D.now(), reg.id);
+      const motivo = ['recusado', 'suspenso'].includes(b.status) && typeof b.motivo === 'string' ? b.motivo.trim().slice(0, 300) : '';
       if (b.status !== reg.status) await D.notify(reg.account_id, 'cadastro', {
-        aprovado: 'Seu cadastro foi aprovado! Você já pode divulgar no HAS BEAUTY.', recusado: 'Seu cadastro foi recusado. Revise os dados e envie novamente.',
-        suspenso: 'Seu cadastro foi suspenso. Fale com a equipe do HAS BEAUTY.', pendente: 'Seu cadastro voltou para análise.' }[b.status], 'meu-perfil');
+        aprovado: 'Seu cadastro foi aprovado! Você já pode divulgar no HAS BEAUTY.', recusado: 'Seu cadastro foi recusado. Revise os dados e envie novamente.' + (motivo ? ` Motivo: ${motivo}` : ''),
+        suspenso: 'Seu cadastro foi suspenso. Fale com a equipe do HAS BEAUTY.' + (motivo ? ` Motivo: ${motivo}` : ''), pendente: 'Seu cadastro voltou para análise.' }[b.status], 'meu-perfil');
     }
     if (b.pay_status !== undefined) {
       if (!PAY.includes(b.pay_status)) throw new HttpError(400, 'Pagamento inválido.');
@@ -87,7 +89,7 @@ R.put('/api/admin/plans/:key', A, async ctx => {
 });
 
 R.get('/api/admin/reviews', A, async () => ({
-  items: await D.all(`SELECT r.id, r.nota, r.texto, r.status, r.created_at, a.nome autor, COALESCE(NULLIF(s.nome_prof,''), p.nome) alvo
+  items: await D.all(`SELECT r.id, r.nota, r.texto, r.status, r.created_at, r.reply_text, r.reply_at, a.nome autor, COALESCE(NULLIF(s.nome_prof,''), p.nome) alvo
     FROM reviews r JOIN accounts a ON a.id=r.author_id JOIN accounts p ON p.id=r.pro_id LEFT JOIN setups s ON s.account_id=p.id ORDER BY r.id DESC LIMIT 100`)
 }));
 R.patch('/api/admin/reviews/:id', A, async ctx => {

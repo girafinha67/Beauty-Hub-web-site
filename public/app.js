@@ -321,7 +321,7 @@ function ctaBand(c){
 function secH(t,link){return `<div class="sec-h"><h2>${t}</h2>${link||''}</div>`}
 const tile=(k,desc)=>`<button class="mod" data-go="${k}"><span class="ico">${ic(MOD_ICON[k])}</span><h3>${MOD_NAME[k]}</h3><small>${desc}</small></button>`;
 const empty=t=>`<div class="empty-state">${t}</div>`;
-const loadingHTML=()=>`<div class="ap-empty"><p>Carregando…</p></div>`;
+const loadingHTML=()=>`<div role="status" aria-busy="true" aria-label="Carregando" class="sk-col" style="padding:8px 0">${sk('60%','18px')}${sk('100%','14px')}${sk('85%','14px')}</div>`;
 
 const MF={},MFI={};let MFK='';
 const mfNew=()=>({q:'',city:'',cat:[],modal:[],nivel:[],atend:[],envio:[],marca:[],pmin:'',pmax:'',when:'',fav:false});
@@ -461,14 +461,14 @@ function openItem(id){
   openSheet(`${closeBtn}<div class="body"><span class="badge">${esc(badgeOf(it))}</span><h2>${esc(it.title)}</h2><p style="margin:0;color:var(--muted)">${esc(it.desc)}</p>
    <div class="facts">${facts.map(([a,b])=>`<div class="fact"><small>${a}</small>${esc(b)}</div>`).join('')}</div>
    ${(it.tags||[]).length?`<div class="tags">${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
-   <div class="row-actions">${it.mine?'':act}${it.mine?'':`<button class="btn ghost" data-msg="${it.owner}">${ic('chat')}Falar com o responsável</button>`}${favBtn(it.id)}</div>
+   <div class="row-actions">${it.mine?'':act}${it.mine?'':`<button class="btn ghost" data-msg="${it.owner}">${ic('chat')}Falar com o responsável</button>`}${favBtn(it.id)}${it.mine?'':`<button class="btn ghost mute" data-report="anuncio:${it.id}">${ic('flag')}Denunciar</button>`}</div>
    <p class="note">Inscrição, compra e pagamento acontecem direto com o responsável, fora do HAS BEAUTY.</p></div>`);
 }
 async function openThread(id){
   const t=await GET('/api/threads/'+id);
   openSheet(`${closeBtn}<div class="body"><span class="tag">${esc(t.tag)}</span><h2>${esc(t.q)}</h2><small style="color:var(--muted)">${esc(t.by)} · ${ago(t.at)}</small>
-   <div class="stack">${t.replies.length?t.replies.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${initials(r.by)}</div><div><b>${esc(r.by)}</b> <small>${ago(r.at)}</small><p style="margin:2px 0 0">${esc(r.body)}</p></div></div>`).join(''):'<p class="note">Ainda sem respostas. Seja a primeira.</p>'}</div>
-   <div class="f"><label for="reply-t">Sua resposta</label><textarea id="reply-t" maxlength="1000" style="min-height:80px"></textarea></div><div class="row-actions"><button class="btn" data-reply="${t.id}">Responder</button></div></div>`);
+   <div class="stack">${t.replies.length?t.replies.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${initials(r.by)}</div><div style="flex:1;min-width:0"><b>${esc(r.by)}</b> <small>${ago(r.at)}</small><p style="margin:2px 0 0">${esc(r.body)}</p>${r.id?`<button type="button" class="linkbtn mute" data-report="resposta:${r.id}">${ic('flag')}Denunciar</button>`:''}</div></div>`).join(''):'<p class="note">Ainda sem respostas. Seja a primeira.</p>'}</div>
+   <div class="f"><label for="reply-t">Sua resposta</label><textarea id="reply-t" maxlength="1000" style="min-height:80px"></textarea></div><div class="row-actions"><button class="btn" data-reply="${t.id}">Responder</button><button class="btn ghost mute" data-report="thread:${t.id}">${ic('flag')}Denunciar pergunta</button></div></div>`);
 }
 const INFO={
  sobre:['Sobre o HAS BEAUTY','<p>O HAS BEAUTY conecta clientes, profissionais, educadoras, lojas, marcas, eventos e campeonatos do mercado da beleza. Começamos pelo segmento Lash e a estrutura já prevê novas categorias.</p>'],
@@ -558,10 +558,10 @@ async function meuPerfil(){
     const okMod=TIPO_MOD[u.tipo],can=okMod&&u.status==='aprovado';
     const stl={pendente:'Em análise',aprovado:'Publicado',recusado:'Recusado'};
     body=`${okMod?`<div class="row-actions"><button class="btn sm" data-newlisting="${okMod}" ${can?'':'disabled'}>Novo ${FORMS[okMod].label}</button>${can?'':'<small style="color:var(--muted)">Disponível depois da aprovação do cadastro.</small>'}</div>`:''}
-     ${MYLIST.length?`<div class="stack">${MYLIST.map(l=>`<div class="row-card"><div style="flex:1;min-width:0"><h3>${esc(l.title)}</h3><small>${MOD_NAME[l.mod]} · ${stl[l.status]||l.status}${l.hidden?' · oculto':''}${l.date?' · '+dateLabel(l):''}</small></div><button class="btn sm ghost" data-dellisting="${l.id}" aria-label="Excluir ${esc(l.title)}">${ic('trash')}</button></div>`).join('')}</div>`:`<p class="note">Você ainda não publicou anúncios.</p>`}`;
+     ${MYLIST.length?`<div class="stack">${MYLIST.map(l=>`<div class="row-card"><div style="flex:1;min-width:0"><h3>${esc(l.title)}</h3><small>${MOD_NAME[l.mod]} · ${stl[l.status]||l.status}${l.paused?' · pausado':''}${l.hidden?' · oculto':''}${l.date?' · '+dateLabel(l):''}</small></div><div class="row-actions" style="flex:none"><button class="btn sm ghost" data-editlisting="${l.id}" aria-label="Editar ${esc(l.title)}">${ic('edit')}</button><button class="btn sm ghost" data-pauselisting="${l.id}:${l.paused?0:1}" aria-label="${l.paused?'Reativar':'Pausar'} ${esc(l.title)}">${ic(l.paused?'play':'pause')}</button><button class="btn sm ghost" data-dellisting="${l.id}" aria-label="Excluir ${esc(l.title)}">${ic('trash')}</button></div></div>`).join('')}</div>`:`<p class="note">Você ainda não publicou anúncios.</p>`}`;
   }
   if(PT==='servicos')body=`${svcManage(svcAll,svcs.length<svcAll.length?`<p class="locked">${ic('lock')}O plano ${esc(P.name)} exibe até ${x.proc} procedimentos. ${svcAll.length-svcs.length} ficam ocultos.</p>`:'')}`;
-  if(PT==='avaliacoes')body=x.avaliacoes?(rev.length?`<div class="stack">${rev.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b> <span class="rate">${ic('star','fill')} ${r.nota}</span> <small>${ago(r.at)}</small>${r.texto?`<p style="margin:2px 0 0">${esc(r.texto)}</p>`:''}</div></div>`).join('')}</div>`:`<div class="empty-state">Ainda sem avaliações. Clientes avaliam depois de um atendimento concluído.</div>`):`<p class="locked">${ic('lock')}Avaliações de clientes estão disponíveis a partir do plano ${esc((firstWith('avaliacoes')||{}).name||'superior')}, com o plano ativo.</p>`;
+  if(PT==='avaliacoes')body=x.avaliacoes?(rev.length?`<div class="stack">${rev.map(r=>`<div class="row-card" style="align-items:flex-start"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b> <span class="rate">${ic('star','fill')} ${r.nota}</span> <small>${ago(r.at)}</small>${r.texto?`<p style="margin:2px 0 0">${esc(r.texto)}</p>`:''}${revReplyHTML(r,true)}</div></div>`).join('')}</div>`:`<div class="empty-state">Ainda sem avaliações. Clientes avaliam depois de um atendimento concluído.</div>`):`<p class="locked">${ic('lock')}Avaliações de clientes estão disponíveis a partir do plano ${esc((firstWith('avaliacoes')||{}).name||'superior')}, com o plano ativo.</p>`;
   if(PT==='fotos'){
     const g=st.gallery||[],max=x.galeria?20:3;
     body=`<div class="gal">${g.map(p=>`<div class="gt"><img src="${esc(p.url)}" alt="Foto do trabalho" loading="lazy"><button class="gdel" data-delphoto="${p.id}" aria-label="Remover foto">${ic('trash')}</button>${svcAll.length?`<select class="gsel" data-galsvc="${p.id}" aria-label="Serviço desta foto"><option value="0">Sem serviço</option>${svcAll.map(s=>`<option value="${s.id}"${p.svc===s.id?' selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}</div>`).join('')}${g.length<max?`<label class="gal-add">${ic('camera')}<span>Adicionar foto</span><input type="file" accept="image/jpeg,image/png,image/webp" data-galadd hidden></label>`:''}</div><p style="color:var(--muted);font-size:13px">${g.length} de ${max} fotos. ${x.galeria?'Galeria ampliada do seu plano.':'Planos com galeria liberam mais fotos.'}</p>`;
@@ -583,14 +583,14 @@ async function meuPerfil(){
    <button class="btn ghost sm" data-delete-profile>Excluir meu cadastro de divulgação</button></aside></div></main>`+footer();
 }
 
-function openListingForm(mod,E={},v={}){
+function openListingForm(mod,E={},v={},editId=''){
   const F=FORMS[mod];if(!F)return;
   const val=k=>esc(v[k]==null?'':v[k]);
   const err=k=>E[k]?`<div class="err" role="alert">${esc(E[k])}</div>`:'';
   const sel=(k,label,opts)=>`<div class="f"><label for="lf-${k}">${label}</label><select id="lf-${k}"><option value="">Selecione</option>${opts.map(o=>`<option ${v[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>${err(k)}</div>`;
   const inp=(k,label,type='text',attrs='')=>`<div class="f"><label for="lf-${k}">${label}</label><input id="lf-${k}" type="${type}" value="${val(k)}" ${attrs}>${err(k)}</div>`;
   const today=isoDate(today_());
-  openSheet(`${closeBtn}<div class="body"><h2>Novo ${F.label}</h2><form class="form" id="listing-form" data-mod="${mod}" novalidate>
+  openSheet(`${closeBtn}<div class="body"><h2>${editId?'Editar':'Novo'} ${F.label}</h2><form class="form" id="listing-form" data-mod="${mod}"${editId?` data-edit="${esc(editId)}"`:''} novalidate>
    ${inp('title','Título','text','maxlength="120"')}
    <div class="f"><label for="lf-desc">Descrição</label><textarea id="lf-desc" maxlength="600" style="min-height:90px">${val('desc')}</textarea>${err('desc')}</div>
    ${sel('cat','Categoria',F.cats)}
@@ -599,7 +599,7 @@ function openListingForm(mod,E={},v={}){
    ${(F.extra||[]).map(k=>OPTS[k]?sel(k,EXTRA_LABEL[k],OPTS[k]):k==='price'?inp(k,EXTRA_LABEL[k],'number','min="0" step="0.01" inputmode="decimal"'):inp(k,EXTRA_LABEL[k])).join('')}
    ${inp('tags','Etiquetas (separe por vírgula, opcional)')}
    <p class="note">${mod==='network'?'Encontros passam por aprovação da equipe antes de aparecer.':'Seu anúncio passa por aprovação da equipe antes de aparecer.'}</p>
-   <button class="btn" type="submit">Enviar para aprovação</button></form></div>`);
+   <button class="btn" type="submit">${editId?'Salvar alterações':'Enviar para aprovação'}</button></form></div>`);
 }
 const today_=()=>new Date();
 
@@ -1166,7 +1166,7 @@ async function confirmBook(id){
 }
 const AG_ST={solicitado:'Solicitado',confirmado:'Confirmado',recusado:'Recusado',cancelado:'Cancelado',concluido:'Concluído'};
 async function agendaPage(){
- const [AP,WL]=await Promise.all([GET('/api/appointments'),GET('/api/waitlist')]),L=AP.items,upcoming=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
+ const [AP,WL]=await Promise.all([GET('/api/appointments'),GET('/api/waitlist')]),L=AP.items;window.AGENDA=L;const upcoming=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
  const card=x=>{
   const d=pd(x.date),acts=[];
   if(x.role==='pro'){
@@ -1175,7 +1175,7 @@ async function agendaPage(){
   }else if(x.status==='solicitado'||x.status==='confirmado')acts.push(['cancelado','Cancelar','ghost']);
   const ph=digits(x.clientPhone);
   return `<article class="pc ag"><div class="dt"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div class="pc-b"><h3>${esc(x.service)}</h3><small>${esc(x.other)} · ${x.time} · ${brl0(x.price)}</small><div class="pc-t"><span class="st-${x.status}">${AG_ST[x.status]}</span></div>
-   <div class="row-actions" style="margin-top:8px">${acts.map(([s,l,c])=>`<button class="btn sm ${c}" data-aact="${x.id}:${s}">${l}</button>`).join('')}${x.canReview?`<button class="btn sm" data-review="${x.id}">Avaliar</button>`:''}${ph?`<a class="btn sm ghost" href="https://wa.me/55${ph}?text=${encodeURIComponent(x.status==='confirmado'?`Olá! Seu horário de ${x.service} está confirmado em ${x.date.split('-').reverse().join('/')} às ${x.time}. Até lá! — HAS BEAUTY`:'Olá! Aqui é do HAS BEAUTY.')}" target="_blank" rel="noopener noreferrer">${x.status==='confirmado'?'Confirmar por WhatsApp':'WhatsApp'}</a>`:''}<button class="btn sm ghost" data-msg="${x.otherId}">${ic('chat')}Mensagem</button></div></div></article>`;
+   <div class="row-actions" style="margin-top:8px">${acts.map(([s,l,c])=>`<button class="btn sm ${c}" data-aact="${x.id}:${s}">${l}</button>`).join('')}${x.canReview?`<button class="btn sm" data-review="${x.id}">Avaliar</button>`:''}${ph?`<a class="btn sm ghost" href="https://wa.me/55${ph}?text=${encodeURIComponent(x.status==='confirmado'?`Olá! Seu horário de ${x.service} está confirmado em ${x.date.split('-').reverse().join('/')} às ${x.time}. Até lá! — HAS BEAUTY`:'Olá! Aqui é do HAS BEAUTY.')}" target="_blank" rel="noopener noreferrer">${x.status==='confirmado'?'Confirmar por WhatsApp':'WhatsApp'}</a>`:''}<button class="btn sm ghost" data-msg="${x.otherId}">${ic('chat')}Mensagem</button>${x.canReschedule?`<button class="btn sm ghost" data-resched="${x.id}">${ic('refresh')}Remarcar</button>`:''}${['solicitado','confirmado','concluido'].includes(x.status)?`<a class="btn sm ghost" href="/api/appointments/${x.id}/ics" download>${ic('cal')}Adicionar à agenda</a>`:''}</div></div></article>`;
  };
  const recv=L.filter(x=>x.role==='pro').sort(upcoming),mine=L.filter(x=>x.role==='client').sort(upcoming);
  app().innerHTML=header('agendamentos')+hero({title:'Agendamentos',sub:'Seus horários e as solicitações que você recebeu.'})+`<main class="wrap">
@@ -1200,7 +1200,7 @@ async function msgPage(){
  const L=(await GET('/api/conversations')).items;MSG.list=L;
  app().innerHTML=header('mensagens')+hero({title:'Mensagens',sub:'Suas conversas com profissionais e clientes.'})+`<main class="wrap"><div class="stack narrow">${L.length?L.map(c=>`<button class="row-card conv" data-conv="${c.id}">${avatarHTML(c.with.photo,c.with.name)}<div style="flex:1;min-width:0;text-align:left"><b>${esc(c.with.name)}</b><small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.last.mine?'Você: ':''}${esc(c.last.body)}</small></div><small>${ago(c.last.at)}</small>${c.unread?`<span class="cnt inl">${c.unread}</span>`:''}</button>`).join(''):`<div class="ap-empty">${ic('chat')}<p>Nenhuma conversa ainda. Abra o perfil de uma profissional e toque em Mensagem.</p><button class="btn" data-go="home">Ver profissionais</button></div>`}</div></main>`+footer();
 }
-const bubble=m=>`<div class="bub ${m.mine?'me':''}"><p>${esc(m.body).replace(/\n/g,'<br>')}</p><small>${new Date(m.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></div>`;
+const bubble=m=>`<div class="bub ${m.mine?'me':''}"><p>${esc(m.body).replace(/\n/g,'<br>')}</p><small>${new Date(m.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${m.mine?'':` · <button type="button" class="bub-rep" data-report="mensagem:${m.id}" aria-label="Denunciar mensagem">${ic('flag')}Denunciar</button>`}</small></div>`;
 async function openThreadView(){
  const r=await GET(`/api/conversations/${MSG.cur}/messages`);MSG.peer=r.with;MSG.items=r.items;MSG.lastId=r.items.length?r.items[r.items.length-1].id:0;
  app().innerHTML=header('mensagens')+`<main class="wrap"><div class="thread narrow"><div class="th-h"><button class="btn sm ghost" data-convback>${ic('back')}Conversas</button>${avatarHTML(r.with.photo,r.with.name)}<b>${esc(r.with.name)}</b></div>
@@ -1242,7 +1242,7 @@ async function openNotifs(){
  if(needLogin())return;
  await act(async()=>{
   const items=(await GET('/api/notifications')).items;
-  openSheet(`${closeBtn}<div class="body"><h2>Notificações</h2><div class="stack">${items.length?items.map(n=>`<${n.link?'button data-go="'+esc(n.link)+'"':'div'} class="row-card nrow ${n.read?'':'new'}" style="text-align:left"><div style="flex:1;min-width:0"><span>${esc(n.text)}</span><small style="display:block;color:var(--muted)">${ago(n.created_at)}</small></div></${n.link?'button':'div'}>`).join(''):'<div class="empty-state">Nenhuma notificação por enquanto.</div>'}</div></div>`);
+  openSheet(`${closeBtn}<div class="body"><h2>Notificações</h2>${items.length?`<div class="row-actions" style="margin:-4px 0 12px"><button class="btn sm ghost" data-notclear>Limpar lidas</button></div>`:''}<div class="stack">${items.length?items.map(n=>`<${n.link?'button data-go="'+esc(n.link)+'"':'div'} class="row-card nrow ${n.read?'':'new'}" style="text-align:left"><div style="flex:1;min-width:0"><span>${esc(n.text)}</span><small style="display:block;color:var(--muted)">${ago(n.created_at)}</small></div></${n.link?'button':'div'}>`).join(''):'<div class="empty-state">Nenhuma notificação por enquanto.</div>'}</div></div>`);
   if(S.counts.notif){await POST('/api/notifications/read');S.counts.notif=0;paintBadges()}
  });
 }
@@ -1278,10 +1278,10 @@ function perfilPage(){
   <section class="xsec"><h2>Atendimento</h2><div class="facts">${row('Tipo',(ATEND.find(x=>x[0]===s.atend)||[])[1])}${s.atend!=='domicilio'?row('Local de trabalho',addr(wk)):''}${s.atend!=='estudio'?row('Raio a domicílio','até '+s.raio+' km'):''}${row('Horários',(s.dias||[]).map(d=>DIAS[d]).join(', ')+' · '+s.abre+' às '+s.fecha)}${row('Pagamento',(s.pagto||[]).join(', '))}${row('WhatsApp',s.wa)}${row('Instagram',s.ig?'@'+s.ig:'')}</div></section>`
   :`<section class="xsec"><h2>Estilos que você gosta</h2><div class="xchips">${(s.pref||[]).length?s.pref.map(x=>`<span class="xchip" aria-pressed="true">${esc(x)}</span>`).join(''):'<small style="color:var(--muted)">Nenhum estilo escolhido.</small>'}</div></section>`}
   ${pro?`<section class="xsec"><h2>Publicações</h2><p class="xd">Compartilhe novidades com suas clientes, com ou sem foto.</p><div class="row-actions"><button class="btn" data-newpost>${ic('plus')}Nova publicação</button><button class="btn ghost" data-xpro="p${a.id}">Ver meu perfil público</button></div></section>`:''}
-  ${pro?`<section class="xsec" id="x-rank"><h2>Como você aparece na busca</h2><p class="xd">Carregando…</p></section>`:''}
-  ${pro?`<section class="xsec" id="x-stats"><h2>Estatísticas do perfil</h2><p class="xd">Carregando…</p></section>`:''}
+  ${pro?`<section class="xsec" id="x-rank"><h2>Como você aparece na busca</h2><div class="sk-col" role="status" aria-label="Carregando">${sk('70%','14px')}${sk('100%','14px')}</div></section>`:''}
+  ${pro?`<section class="xsec" id="x-stats"><h2>Estatísticas do perfil</h2><div class="sk-col" role="status" aria-label="Carregando">${sk('70%','14px')}${sk('100%','14px')}</div></section>`:''}
   <section class="xsec"><h2>Plano e divulgação</h2><p class="xd">${S.reg?'Veja o status do seu cadastro, plano e anúncios.':'Escolha um plano para destacar o seu perfil e liberar mais recursos.'}</p><button class="btn ghost" data-go="${regRoute()}">${S.reg?'Ver meu plano':'Escolher plano'}</button></section>
-  </div><div class="pf2-c"><section class="xsec"><div class="xmenu">${[['favoritos','Favoritos','heart'],['eventos','Eventos','cal'],['educacao','Educação','cap'],['mercado','Mercado','store'],['network','Network','users']].concat(isAdmin()?[['admin','Painel administrativo','cog']]:[]).map(([r,t,i])=>`<button data-go="${r}">${ic(i)}<span>${t}</span>${ic('chev')}</button>`).join('')}<button data-logout class="out">${ic('out')}<span>Sair da conta</span></button></div></section>
+  </div><div class="pf2-c"><section class="xsec"><div class="xmenu">${[['favoritos','Favoritos','heart'],['eventos','Eventos','cal'],['educacao','Educação','cap'],['mercado','Mercado','store'],['network','Network','users']].concat(isAdmin()?[['admin','Painel administrativo','cog']]:[]).map(([r,t,i])=>`<button data-go="${r}">${ic(i)}<span>${t}</span>${ic('chev')}</button>`).join('')}<button data-settings>${ic('cog')}<span>Configurações</span>${ic('chev')}</button><button data-logout class="out">${ic('out')}<span>Sair da conta</span></button></div></section>
   <section class="xsec"><h2>Privacidade</h2><p class="xd">Excluir sua conta apaga seus dados, agendamentos, mensagens e anúncios.</p><button class="btn ghost sm" data-delaccount>Excluir minha conta</button></section></div></div></main>`+footer();
  if(pro){loadRank();loadStats()}
 }
@@ -1419,7 +1419,7 @@ const NOTA_L={5:'Muito satisfeito',4:'Satisfeito',3:'Pouco satisfeito',2:'Insati
 const starsRow=n=>Array.from({length:5},(_,i)=>`<span class="${i<n?'on':''}">${ic('star','fill')}</span>`).join('');
 function postCard(p,who){
   return `<article class="post"><header>${avatarHTML(who.photo,who.name)}<div><b>${esc(who.name)}</b><small>${ago(p.at)}</small></div></header>
-   ${p.texto?`<p>${esc(p.texto)}</p>`:''}${p.photo?`<img src="${esc(p.photo)}" alt="Foto da publicação de ${esc(who.name)}" loading="lazy">`:''}</article>`;
+   ${p.texto?`<p>${esc(p.texto)}</p>`:''}${p.photo?`<img src="${esc(p.photo)}" alt="Foto da publicação de ${esc(who.name)}" loading="lazy">`:''}${who.own||!p.id?'':`<footer class="post-f"><button type="button" class="linkbtn mute" data-report="post:${p.id}">${ic('flag')}Denunciar</button></footer>`}</article>`;
 }
 const SEAL='<svg class="pcc-seal" viewBox="0 0 24 24" role="img" aria-label="Perfil verificado"><path fill="#C9A24B" d="M12 1.5l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L22.9 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 22.9l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1.1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m8 12.3 2.8 2.8L16.2 9.6"/></svg>';
 const LINKI='<svg class="pcc-li" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
@@ -1428,7 +1428,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 function ppCard(p){
   const f=S.follows.includes(p.id),handle=p.ig?'@'+String(p.ig).replace(/^@/,''):'',
     link=p.ig?['https://instagram.com/'+String(p.ig).replace(/^@/,''),'instagram.com/'+String(p.ig).replace(/^@/,'')]:(p.agenda?[p.agenda,String(p.agenda).replace(/^https?:\/\//,'').replace(/\/$/,'')]:null);
-  return `<section class="pcc">
+  return `<section class="pcc bh">
    <div class="pcc-cover">${p.banner?`<img class="bn-img" src="${esc(p.banner)}" alt="" decoding="async">`:''}${p.verified?`<span class="lq" title="Perfil verificado pelo HAS BEAUTY">${ic('shield')}Selo Lash Quality</span>`:''}</div>
    <div class="pcc-body">
     <div class="pcc-av">${avatarHTML(p.photo,p.name,'xl')}</div>
@@ -1465,7 +1465,7 @@ async function proPage(id){
      ${tot?`<div class="pp-sum"><div><b>${rateTxt(p)}</b><div class="stars">${starsRow(Math.round(p.rating))}</div></div><div class="mid">${notaTxt(p.rating)}</div><div class="end"><b>${tot}</b> avaliaç${tot===1?'ão':'ões'} feita${tot===1?'':'s'}</div></div>
      <div class="pp-dist">${[5,4,3,2,1].map(n=>`<div><span>${n}</span><i><u style="width:${tot?Math.round((dist[n]||0)/tot*100):0}%"></u></i><em>${NOTA_L[n]}</em></div>`).join('')}</div>`:`<div class="empty-state">Ainda sem avaliações. Clientes avaliam depois de um atendimento concluído.</div>`}
      <div class="pp-safe"><b>${ic('shield')}Avaliações seguras</b><p>Só avalia quem teve um atendimento concluído pelo HAS BEAUTY, e a equipe revisa o conteúdo. Compartilhe sua experiência com tranquilidade.</p></div>
-     ${list.length?`<h3 class="pp-h2">Mais recentes</h3><div class="stack">${list.map(r=>`<div class="pp-rev"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b><small>${ago(r.at)}</small><div class="rate">${r.nota} ${ic('star','fill')} ${NOTA_L[r.nota]||''}</div>${r.texto?`<p>${esc(r.texto)}</p>`:''}</div></div>`).join('')}</div>`:''}`;
+     ${list.length?`<h3 class="pp-h2">Mais recentes</h3><div class="stack">${list.map(r=>`<div class="pp-rev"><div class="av">${esc(initials(r.autor))}</div><div><b>${esc(r.autor)}</b><small>${ago(r.at)}</small><div class="rate">${r.nota} ${ic('star','fill')} ${NOTA_L[r.nota]||''}</div>${r.texto?`<p>${esc(r.texto)}</p>`:''}${revReplyHTML(r,p.own)}${p.own||!r.id?'':`<button type="button" class="linkbtn mute" data-report="avaliacao:${r.id}">${ic('flag')}Denunciar</button>`}</div></div>`).join('')}</div>`:''}`;
   }
   const ext=(h,l,k)=>`<a class="btn ghost" href="${esc(h)}" target="_blank" rel="noopener noreferrer"${k?` data-track="${k}"`:''}>${l}</a>`;
   trackPro(p.id,'view');
@@ -1475,7 +1475,7 @@ async function proPage(id){
      <div class="pp-rec-b">${last?`<div class="pp-mini"><b>${last.nota} ★ · ${ago(last.at)}</b><span>${esc((last.texto||NOTA_L[last.nota]||'').slice(0,60))}</span></div>`:''}<button class="btn ghost" data-pptab="aval">Ler avaliações</button></div></div>`:''}
    <div class="pp-info"><div class="pp-box"><small>${ic('tag')} Valores</small><span>a partir de</span><b class="pr">${svc?brl0(svc.p):'—'}</b><span>${svc?durTxt(svc.d):''}</span></div>
     <div class="pp-box"><small>${ic('pin')} Localização</small><b>${esc(p.city)}</b><span>${esc(at)}</span></div></div>
-   <div class="row-actions">${p.own?'':`<button class="btn ghost" data-msg="${p.acc}" data-track="message" data-track-pro="${p.id}">${ic('chat')}Mensagem</button>`}${p.wa?ext('https://wa.me/'+p.wa,ic('chat')+'WhatsApp','whatsapp'):''}${p.ig?ext('https://instagram.com/'+p.ig,'Instagram','instagram'):''}${p.agenda?ext(p.agenda,ic('cal')+'Agenda online','agenda'):''}${favBtn(p.id)}</div>
+   <div class="row-actions">${p.own?'':`<button class="btn ghost" data-msg="${p.acc}" data-track="message" data-track-pro="${p.id}">${ic('chat')}Mensagem</button>`}${p.wa?ext('https://wa.me/'+p.wa,ic('chat')+'WhatsApp','whatsapp'):''}${p.ig?ext('https://instagram.com/'+p.ig,'Instagram','instagram'):''}${p.agenda?ext(p.agenda,ic('cal')+'Agenda online','agenda'):''}${favBtn(p.id)}<button class="btn ghost" data-share="${p.id}">${ic('share')}Compartilhar</button>${p.own?'':`<button class="btn ghost mute" data-report="perfil:${p.id}">${ic('flag')}Denunciar</button>`}</div>
    <div class="tabs pp-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${PP.tab===k}" data-pptab="${k}">${l}${k==='aval'&&tot?`<small>(${tot})</small>`:''}</button>`).join('')}</div>
    ${body}</main>
    <div class="pp-bar"><div><small>a partir de</small><b>${svc?brl0(svc.p):'—'}</b>${svc?`<small>(${durTxt(svc.d)})</small>`:''}</div>${p.own?`<button class="btn" data-go="meu-perfil">Gerenciar perfil</button>`:`<button class="btn" data-xbook="${p.id}" data-track="book" data-track-pro="${p.id}">Solicitar horário</button>`}</div>`;
@@ -1673,18 +1673,196 @@ function tbInit(pi,ci){
  el.classList.add('tb-ok');
 }
 
+/* Conta e segurança, compartilhar, denúncias, remarcar, resposta às avaliações,
+   edição de anúncios, moderação de denúncias no painel, PWA (instalar e modo sem internet). */
+Object.assign(ICONS,{
+ share:'<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4"/>',
+ flag:'<path d="M5 21V4"/><path d="M5 4h11l-1.8 3.6L16 11H5"/>',
+ download:'<path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>',
+ pause:'<rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/>',
+ play:'<path d="M8 5.5v13l10.5-6.5z"/>',
+ key:'<circle cx="8" cy="15" r="3.6"/><path d="m10.6 12.4 8.4-8.4M16 7l2.5 2.5M13.5 9.5 15.5 11.5"/>',
+ refresh:'<path d="M20 11a8 8 0 0 0-14.3-4.2L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.2L20 15.5"/><path d="M20 20v-4.5h-4.5"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
+ reply:'<path d="m9 8-5 4.5L9 17"/><path d="M4 12.5h9a7 7 0 0 1 7 7"/>',
+ mobile:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M11 18h2"/>'
+});
+
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+const STANDALONE=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let INSTALL=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;const b=$('[data-install]');if(b)b.hidden=false});
+addEventListener('appinstalled',()=>{INSTALL=null;toast('App instalado. Procure o HAS BEAUTY na sua tela inicial.')});
+
+async function shareLink(title,text,url){
+ try{if(navigator.share){await navigator.share({title,text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);toast('Link copiado')}
+ catch(e){openSheet(`${closeBtn}<div class="body"><h2>Compartilhar</h2><div class="f"><label for="sh-u">Copie o link</label><input id="sh-u" type="text" readonly value="${esc(url)}"></div></div>`);const i=$('#sh-u');if(i)i.select()}
+}
+const proUrl=id=>location.origin+'/#profissional/'+id;
+
+function openSettings(){
+ if(needLogin())return;
+ const a=S.acc||{},hasPw=a.hasPassword!==false;
+ openSheet(`${closeBtn}<div class="body set"><h2>Configurações</h2>
+  <section class="set-s"><h3>Seus dados</h3><form class="form" id="acc-form" novalidate>
+   <div class="f"><label for="ac-n">Nome completo</label><input id="ac-n" type="text" autocomplete="name" maxlength="120" value="${esc(a.nome||'')}"></div>
+   <div class="f"><label for="ac-t">Telefone (com DDD)</label><input id="ac-t" type="tel" inputmode="tel" autocomplete="tel" value="${esc(a.tel||'')}"></div>
+   <div class="f"><label for="ac-e">E-mail</label><input id="ac-e" type="email" value="${esc(a.email||'')}" disabled><small class="hint">O e-mail é o seu acesso e não pode ser trocado por aqui.</small></div>
+   <div class="err" id="ac-err" role="alert"></div><button class="btn" type="submit">Salvar dados</button></form></section>
+  <section class="set-s"><h3>${hasPw?'Trocar senha':'Criar uma senha'}</h3>${hasPw?'':'<p class="note">Você entrou com uma conta social. Crie uma senha para também entrar com e-mail.</p>'}<form class="form" id="pw-form" novalidate>
+   ${hasPw?`<div class="f"><label for="pw-a">Senha atual</label><input id="pw-a" type="password" autocomplete="current-password"></div>`:''}
+   <div class="f"><label for="pw-n">Nova senha</label><input id="pw-n" type="password" autocomplete="new-password"><small class="hint">8 caracteres, com um número e um caractere especial.</small></div>
+   <div class="f"><label for="pw-c">Repita a nova senha</label><input id="pw-c" type="password" autocomplete="new-password"></div>
+   <div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">${hasPw?'Trocar senha':'Criar senha'}</button>${hasPw?'<small class="hint">Por segurança, os outros aparelhos conectados saem da conta.</small>':''}</form></section>
+  <section class="set-s"><h3>Aplicativo</h3>
+   ${STANDALONE()?'<p class="note">Você já está usando o HAS BEAUTY como aplicativo.</p>':INSTALL?'':IOS?'<p class="note">No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>':'<p class="note">Pelo menu do navegador, escolha “Instalar app” ou “Adicionar à tela inicial”.</p>'}
+   <div class="row-actions">${STANDALONE()?'':`<button class="btn ghost" data-install ${INSTALL?'':'hidden'}>${ic('mobile')}Instalar o aplicativo</button>`}<button class="btn ghost" data-share="app">${ic('share')}Convidar uma amiga</button></div></section>
+ </div>`);
+}
+
+const MOTIVOS=[['spam','Spam ou propaganda'],['ofensivo','Ofensivo ou desrespeitoso'],['falso','Informação falsa'],['golpe','Suspeita de golpe'],['outro','Outro motivo']];
+const REP_NAME={perfil:'este perfil',anuncio:'este anúncio',post:'esta publicação',thread:'esta pergunta',resposta:'esta resposta',avaliacao:'esta avaliação',mensagem:'esta mensagem'};
+function openReport(tipo,ref){
+ if(needLogin())return;
+ openSheet(`${closeBtn}<div class="body"><h2>Denunciar</h2><p class="note">Nossa equipe analisa ${REP_NAME[tipo]||'este conteúdo'}. Quem denunciou não é revelada.</p>
+  <form class="form" id="report-form" data-tipo="${esc(tipo)}" data-ref="${esc(ref)}" novalidate>
+   <div class="radios" role="radiogroup" aria-label="Motivo">${MOTIVOS.map(([k,l],i)=>`<label class="radio"><input type="radio" name="rp-m" value="${k}" ${i===0?'checked':''}><span>${l}</span></label>`).join('')}</div>
+   <div class="f"><label for="rp-d">Detalhes (opcional)</label><textarea id="rp-d" maxlength="500" style="min-height:80px"></textarea></div>
+   <div class="err" id="rp-err" role="alert"></div><button class="btn" type="submit">Enviar denúncia</button></form></div>`);
+}
+
+function openResched(id){
+ const x=(window.AGENDA||[]).find(a=>a.id===+id);if(!x)return;
+ const today=isoDate(new Date());
+ openSheet(`${closeBtn}<div class="body"><h2>Remarcar horário</h2><p class="note">${esc(x.service)} com ${esc(x.other)}. Hoje: ${dmy(x.date)} às ${x.time}. A profissional confirma de novo o novo horário.</p>
+  <form class="form" id="resched-form" data-id="${x.id}" data-pro="${esc(x.proRef)}" novalidate>
+   <div class="f"><label for="rs-d">Nova data</label><input id="rs-d" type="date" min="${today}" value="${x.date>=today?x.date:today}"></div>
+   <div class="f"><label for="rs-t">Horário</label><select id="rs-t" disabled><option>Escolha a data</option></select></div>
+   <p class="note" id="rs-i"></p><div class="err" id="rs-err" role="alert"></div>
+   <button class="btn" type="submit" id="rs-ok" disabled>Pedir novo horário</button>${x.reschedules?`<small class="hint">Remarcações usadas: ${x.reschedules} de 3.</small>`:''}</form></div>`);
+ loadReschedSlots();
+}
+async function loadReschedSlots(){
+ const f=$('#resched-form');if(!f)return;
+ const d=$('#rs-d').value,sel=$('#rs-t'),info=$('#rs-i'),ok=$('#rs-ok');
+ if(!d)return;sel.disabled=true;ok.disabled=true;info.textContent='Buscando horários…';
+ try{
+  const r=await GET(`/api/pros/${f.dataset.pro}/slots?appt=${f.dataset.id}&date=${d}`);
+  if(!$('#resched-form'))return;
+  sel.innerHTML=r.slots.length?r.slots.map(h=>`<option>${h}</option>`).join(''):'<option value="">Sem horários</option>';
+  sel.disabled=!r.slots.length;ok.disabled=!r.slots.length;
+  info.textContent=r.slots.length?'':'Sem horários livres neste dia. Tente outra data.';
+ }catch(e){info.textContent=e.message||'Não foi possível buscar os horários.'}
+}
+
+function openRevReply(id,txt){
+ openSheet(`${closeBtn}<div class="body"><h2>${txt?'Editar resposta':'Responder avaliação'}</h2><p class="note">Sua resposta fica visível no seu perfil. Seja gentil: é um cartão de visitas.</p>
+  <form class="form" id="revreply-form" data-id="${esc(id)}" novalidate><div class="f"><label for="rr-t">Sua resposta</label><textarea id="rr-t" maxlength="600" style="min-height:110px">${esc(txt||'')}</textarea></div>
+  <div class="err" id="rr-err" role="alert"></div><div class="row-actions"><button class="btn" type="submit">Publicar resposta</button>${txt?`<button class="btn ghost" type="button" data-revreply-del="${esc(id)}">Apagar resposta</button>`:''}</div></form></div>`);
+}
+const revReplyHTML=(r,own)=>r.reply?`<div class="rev-reply"><b>${ic('reply')}Resposta da profissional</b><p>${esc(r.reply.texto)}</p><small>${ago(r.reply.at)}</small>${own?`<button class="linkbtn" data-revreply="${r.id}" data-txt="${esc(r.reply.texto)}">Editar resposta</button>`:''}</div>`:own?`<button class="btn sm ghost rev-btn" data-revreply="${r.id}" data-txt="">${ic('reply')}Responder</button>`:'';
+
+const REP_STATUS={aberta:'Aberta',resolvida:'Resolvida',descartada:'Descartada'};
+async function adminDenuncias(){
+ const r=await GET('/api/admin/reports?status='+(A.rep||'aberta'));
+ const f=['aberta','resolvida','descartada'];
+ return `<p style="color:var(--muted);margin-top:0">Denúncias enviadas por usuárias. “Remover conteúdo” apaga ou oculta o item e avisa o responsável.</p>
+ <div class="chips" style="margin-bottom:16px">${f.map(s=>`<button class="chip ${(A.rep||'aberta')===s?'on':''}" data-arep="${s}">${REP_STATUS[s]} (${r.counts[s]||0})</button>`).join('')}</div>
+ <div class="stack">${r.items.length?r.items.map(i=>`<div class="panel rep"><div class="rep-h"><span class="status ${i.status==='aberta'?'':'ok'}">${REP_STATUS[i.status]}</span><b>${esc((MOTIVOS.find(m=>m[0]===i.motivo)||[])[1]||i.motivo)}</b><small>${ago(i.created_at)} · por ${esc(i.reporter.nome)}</small></div>
+  <h3>${esc(i.alvo.label)}</h3>${i.alvo.resumo?`<p class="rep-s">${esc(i.alvo.resumo)}</p>`:''}${i.detalhe?`<p class="rep-d">“${esc(i.detalhe)}”</p>`:''}
+  ${i.status==='aberta'?`<div class="row-actions">${i.alvo.existe?`<button class="btn sm" data-rep="${i.id}:remover">Remover conteúdo</button>`:''}<button class="btn sm ghost" data-rep="${i.id}:resolvida">Marcar como resolvida</button><button class="btn sm ghost" data-rep="${i.id}:descartada">Descartar</button></div>`:''}</div>`).join(''):`<div class="empty-state">Nenhuma denúncia ${REP_STATUS[A.rep||'aberta'].toLowerCase()}.</div>`}</div>`;
+}
+function askMotivo(id,st){
+ openSheet(`${closeBtn}<div class="body"><h2>${st==='recusado'?'Recusar cadastro':'Suspender cadastro'}</h2><p class="note">Se quiser, explique o motivo. A pessoa recebe o texto na notificação.</p>
+  <form class="form" id="motivo-form" data-id="${id}" data-st="${st}" novalidate><div class="f"><label for="mt-t">Motivo (opcional)</label><textarea id="mt-t" maxlength="300" style="min-height:90px"></textarea></div>
+  <div class="err" id="mt-err" role="alert"></div><button class="btn" type="submit">${st==='recusado'?'Recusar':'Suspender'}</button></form></div>`);
+}
+
+document.addEventListener('click',e=>{
+ const t=e.target;let el;if(!t.closest)return;
+ if(el=t.closest('[data-settings]')){openSettings();return}
+ if(el=t.closest('[data-install]')){if(INSTALL){const p=INSTALL;INSTALL=null;p.prompt();p.userChoice.finally(()=>{el.hidden=true})}return}
+ if(el=t.closest('[data-share]')){const k=el.dataset.share;
+  if(k==='app')shareLink('HAS BEAUTY','Para quem vive de beleza. Conheça o HAS BEAUTY.',location.origin+'/');
+  else{const p=CACHE.get(k);shareLink((p&&p.name?p.name+' no ':'')+'HAS BEAUTY',p&&p.name?`Veja o perfil de ${p.name} no HAS BEAUTY.`:'Veja este perfil no HAS BEAUTY.',proUrl(k))}return}
+ if(el=t.closest('[data-report]')){const [tp,...rest]=el.dataset.report.split(':');openReport(tp,rest.join(':'));return}
+ if(el=t.closest('[data-resched]')){openResched(el.dataset.resched);return}
+ if(el=t.closest('[data-revreply]')){openRevReply(el.dataset.revreply,el.dataset.txt||'');return}
+ if(el=t.closest('[data-revreply-del]')){act(async()=>{await DEL(`/api/reviews/${el.dataset.revreplyDel}/reply`);closeSheet();toast('Resposta apagada');route()});return}
+ if(el=t.closest('[data-editlisting]')){const l=(typeof MYLIST!=='undefined'?MYLIST:[]).find(x=>x.id===el.dataset.editlisting);if(!l)return;
+  const [cid,uf]=String(l.city||'').split(' - ');
+  openListingForm(l.mod,{},{...l,cidade:cid||'',uf:uf||'',tags:(l.tags||[]).join(', ')},l.id);return}
+ if(el=t.closest('[data-pauselisting]')){const [id,on]=el.dataset.pauselisting.split(':');act(async()=>{await POST(`/api/listings/${id}/pause`,{on:on==='1'});toast(on==='1'?'Anúncio pausado':'Anúncio reativado');route()});return}
+ if(el=t.closest('[data-notclear]')){act(async()=>{const r=await DEL('/api/notifications');toast(r.removed?'Notificações antigas apagadas':'Nada para apagar');openNotifs()});return}
+ if(el=t.closest('[data-arep]')){A.rep=el.dataset.arep;adminPage();return}
+ if(el=t.closest('[data-rep]')){const [id,a]=el.dataset.rep.split(':');
+  act(async()=>{await PATCH('/api/admin/reports/'+id,a==='remover'?{acao:'remover'}:{status:a});toast(a==='remover'?'Conteúdo removido':'Denúncia atualizada');adminPage()});return}
+ if(el=t.closest('[data-opmenu]')){const m=$('#'+el.dataset.opmenu);if(m)m.hidden=!m.hidden;return}
+});
+
+document.addEventListener('submit',e=>{
+ const f=e.target;if(!f||!f.id)return;
+ const say=(id,m)=>{const x=$('#'+id);if(x)x.textContent=m||''};
+ if(f.id==='acc-form'){e.preventDefault();say('ac-err');
+  act(async()=>{try{const r=await PUT('/api/me/account',{nome:$('#ac-n').value.trim(),tel:$('#ac-t').value.trim()});
+   S.acc.nome=r.nome;S.acc.tel=r.tel;closeSheet();toast('Dados atualizados');route()}
+  catch(er){say('ac-err',(er.fields&&(er.fields.nome||er.fields.tel))||er.message)}});return}
+ if(f.id==='pw-form'){e.preventDefault();say('pw-err');
+  const n=$('#pw-n').value,c=$('#pw-c').value,a=$('#pw-a');
+  if(n!==c){say('pw-err','As senhas novas não são iguais.');return}
+  act(async()=>{try{await POST('/api/me/password',{atual:a?a.value:'',nova:n});if(S.acc)S.acc.hasPassword=true;closeSheet();toast('Senha atualizada. Os outros aparelhos saíram da conta.')}
+  catch(er){say('pw-err',(er.fields&&(er.fields.atual||er.fields.nova))||er.message)}});return}
+ if(f.id==='report-form'){e.preventDefault();say('rp-err');
+  const m=(f.querySelector('input[name="rp-m"]:checked')||{}).value;
+  act(async()=>{try{await POST('/api/reports',{tipo:f.dataset.tipo,ref:f.dataset.ref,motivo:m,detalhe:$('#rp-d').value.trim()});closeSheet();toast('Denúncia enviada. Obrigada por avisar.')}
+  catch(er){say('rp-err',(er.fields&&Object.values(er.fields)[0])||er.message)}});return}
+ if(f.id==='resched-form'){e.preventDefault();say('rs-err');
+  act(async()=>{try{await POST(`/api/appointments/${f.dataset.id}/reschedule`,{date:$('#rs-d').value,time:$('#rs-t').value});closeSheet();toast('Novo horário solicitado. Aguarde a confirmação.');agendaPage()}
+  catch(er){say('rs-err',er.message)}});return}
+ if(f.id==='revreply-form'){e.preventDefault();say('rr-err');
+  act(async()=>{try{await POST(`/api/reviews/${f.dataset.id}/reply`,{texto:$('#rr-t').value.trim()});closeSheet();toast('Resposta publicada');route()}
+  catch(er){say('rr-err',(er.fields&&er.fields.texto)||er.message)}});return}
+ if(f.id==='motivo-form'){e.preventDefault();
+  act(async()=>{try{await PATCH('/api/admin/registrations/'+f.dataset.id,{status:f.dataset.st,motivo:$('#mt-t').value.trim()});closeSheet();toast('Status atualizado: '+f.dataset.st);adminPage()}
+  catch(er){say('mt-err',er.message)}});return}
+},true);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='rs-d')loadReschedSlots()});
+
+let wasOff=false;
+addEventListener('offline',()=>{wasOff=true;toast('Você está sem internet. Algumas telas podem não carregar.')});
+addEventListener('online',()=>{if(wasOff){wasOff=false;toast('Conexão de volta.')}});
+if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost'){
+ addEventListener('load',()=>{try{navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}});
+}
+
+const sk=(w,h,c='')=>`<i class="sk ${c}" style="width:${w};height:${h}"></i>`;
+const skCard=()=>`<div class="sk-card">${sk('64px','64px','r')}<div class="sk-col">${sk('62%','18px')}${sk('40%','13px')}${sk('78%','13px')}</div></div>`;
+const skRow=()=>`<div class="sk-card">${sk('44px','44px','r')}<div class="sk-col">${sk('50%','15px')}${sk('85%','12px')}</div></div>`;
+const SK_KIND={home:'home',busca:'list',mercado:'list',network:'list',radar:'list',favoritos:'list',profissional:'profile'};
+function skelBody(r){
+ const k=SK_KIND[r]||(MODS&&MODS[r]?'list':'rows');
+ if(k==='home')return `<section class="sk-hero">${sk('30%','14px')}${sk('52%','40px')}${sk('78%','16px')}${sk('100%','54px','pill')}</section><main class="wrap">${sk('46%','22px')}<div class="sk-tiles">${Array(6).fill(sk('100%','92px','card')).join('')}</div>${sk('40%','22px')}${skCard()}${skCard()}</main>`;
+ if(k==='profile')return `<div class="sk-banner">${sk('100%','100%','')}</div><main class="wrap sk-prof">${sk('88px','88px','r')}${sk('55%','26px')}${sk('38%','14px')}<div class="sk-two">${sk('100%','96px','card')}${sk('100%','96px','card')}</div>${sk('100%','54px','pill')}${skCard()}</main>`;
+ if(k==='list')return `<main class="wrap">${sk('52%','30px')}${sk('100%','50px','pill')}<div class="sk-chips">${Array(4).fill(sk('92px','38px','pill')).join('')}</div>${skCard()}${skCard()}${skCard()}${skCard()}</main>`;
+ return `<main class="wrap">${sk('48%','30px')}${sk('70%','14px')}${skRow()}${skRow()}${skRow()}${skRow()}${skRow()}</main>`;
+}
+function skelPage(r){let h='';try{h=header(r)}catch(e){}return `<div role="status" aria-busy="true" aria-label="Carregando a página" class="sk-page">${h}${skelBody(r)}</div>`}
+
 const A={tab:'visao',reg:'todos'};
 const statusPill=s=>`<span class="status ${s==='aprovado'||s==='aprovada'||s==='pago'||s==='isento'?'ok':s==='pendente'||s==='aguardando'?'':'bad'}">${esc(s[0].toUpperCase()+s.slice(1))}</span>`;
 async function adminPage(){
-  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
+  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['den','Denúncias'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
   let body='',pend=0;
   const ov=await GET('/api/admin/overview');pend=ov.pending+ov.listingsPending;
   if(A.tab==='visao'){
     body=`<div class="stats"><div class="stat"><b>${ov.accounts}</b><small>Contas criadas</small></div><div class="stat"><b>${ov.regs}</b><small>Cadastros de divulgação</small></div><div class="stat"><b>${ov.pending}</b><small>Cadastros aguardando análise</small></div><div class="stat"><b>${ov.listingsPending}</b><small>Anúncios aguardando aprovação</small></div><div class="stat"><b>${ov.active}</b><small>Perfis com plano ativo</small></div><div class="stat"><b>${BRL(ov.revenue)}</b><small>Receita mensal dos planos pagos</small></div></div>`;
   }
+  if(A.tab==='den')body=await adminDenuncias();
   if(A.tab==='cad'){
     const list=(await GET('/api/admin/registrations?status='+A.reg)).items;
-    body=`<div class="chips" style="margin-bottom:16px">${['todos','pendente','aprovado','recusado','suspenso'].map(s=>`<button class="chip ${A.reg===s?'on':''}" data-areg="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>
+    body=`<div class="row-actions" style="margin-bottom:14px"><a class="btn sm ghost" href="/api/admin/export/registrations.csv" download>${ic('download')}Exportar cadastros (planilha)</a></div><div class="chips" style="margin-bottom:16px">${['todos','pendente','aprovado','recusado','suspenso'].map(s=>`<button class="chip ${A.reg===s?'on':''}" data-areg="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>
     <div class="tw"><table><thead><tr><th>Nome</th><th>Perfil</th><th>Cidade</th><th>Plano</th><th>Pagamento</th><th>Selo</th><th>Status</th><th>Ações</th></tr></thead><tbody>${list.map(r=>{
       const pl=S.plans[r.plan]||{name:r.plan},tp=(PROFILE_TYPES.find(t=>t.id===r.tipo)||{}).name||r.tipo;
       return `<tr><td><b style="font-weight:500">${esc(r.nome)}</b><br><small style="color:var(--muted)">${esc(r.owner)} · ${esc(r.email)} · ${esc(r.tel)}</small></td><td>${esc(tp)}</td><td>${esc(r.cidade||'—')}</td><td>${esc(pl.name)}<br><small style="color:var(--muted)">${r.cycle}</small></td>
@@ -1711,7 +1889,7 @@ async function adminPage(){
   if(A.tab==='demo'){const dm=await GET('/api/admin/demo'),have=new Set(dm.items.map(x=>x.tipo));
     body=`<p style="color:var(--muted);max-width:60ch;margin:6px 0 16px">Abra uma conta de teste de cada categoria para ver o app como aquele perfil. Só você, logada como administradora, consegue entrar. As contas de demonstração não aparecem para o público e saem todas de uma vez no botão abaixo.</p><div class="demo-grid">${dm.tipos.map(t=>`<button class="btn ghost" data-demoin="${t.id}">${have.has(t.id)?'Entrar como ':'Criar e entrar como '}${esc(t.name)}</button>`).join('')}</div><p style="margin-top:22px"><button class="btn ghost" data-democlear>Apagar contas de demonstração${dm.items.length?' ('+dm.items.length+')':''}</button></p>`}
   if(A.tab==='mod'){const ps=(await GET('/api/admin/posts')).items;body+=`<h2 style="font-size:28px;margin-top:32px">Publicações</h2><div class="tw"><table><thead><tr><th>Publicação</th><th>Autora</th><th>Ação</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${esc(x.texto||'(só foto)')}${x.photo?` <a href="${esc(x.photo)}" target="_blank" rel="noopener">foto</a>`:''}<br><small style="color:var(--muted)">${ago(x.created_at)}</small></td><td>${esc(x.autor)}</td><td><button class="btn sm ghost" data-adelpost="${x.id}">${ic('trash')}Excluir</button></td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted)">Nenhuma publicação.</td></tr>'}</tbody></table></div>`}
-  app().innerHTML=header('admin')+`<main class="wrap" style="padding-bottom:8px"><h1 class="pg-h1">Painel administrativo</h1><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${A.tab===k}" data-atab="${k}">${l}${(k==='cad'&&ov.pending)||(k==='cont'&&ov.listingsPending)?` (${k==='cad'?ov.pending:ov.listingsPending})`:''}</button>`).join('')}</div>${body}</main>`+footer();
+  app().innerHTML=header('admin')+`<main class="wrap" style="padding-bottom:8px"><h1 class="pg-h1">Painel administrativo</h1><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${A.tab===k}" data-atab="${k}">${l}${(k==='cad'&&ov.pending)||(k==='cont'&&ov.listingsPending)||(k==='den'&&ov.reports)?` (${k==='cad'?ov.pending:k==='cont'?ov.listingsPending:ov.reports})`:''}</button>`).join('')}</div>${body}</main>`+footer();
 }
 
 const ROUTES=['home','eventos','educacao','campeonatos','lojas','fornecedores','marcas','tecnologia','network','mercado','radar','busca','favoritos','cadastro','meu-perfil','admin','entrar','criar-conta','completar-conta','configurar-perfil','agendamentos','mensagens','perfil','profissional'];
@@ -1744,7 +1922,9 @@ async function route(){
   if(r==='completar-conta'){completePage(true);document.title='Complete seu cadastro | HAS BEAUTY';window.scrollTo(0,0);return}
   if(AUTH_ROUTES.includes(r)){authPage(r);document.title=(r==='entrar'?'Entrar':'Criar conta')+' | HAS BEAUTY';return}
   const pages={home:homePage,mercado:mercadoPage,network:netPage,radar:radarPage,busca:searchPage,favoritos:favPage,cadastro:signupPage,'meu-perfil':meuPerfil,admin:adminPage,'configurar-perfil':()=>setupPage(),agendamentos:agendaPage,mensagens:msgPage,perfil:perfilPage,profissional:()=>proPage(arg)};
-  try{await (MODS[r]?modPage(r):pages[r]())}
+  let done=false;const snap=app().innerHTML;
+  const skT=AUTHY.includes(r)?0:setTimeout(()=>{if(!done&&seq===routeSeq&&app().innerHTML===snap){app().innerHTML=skelPage(r);window.scrollTo(0,0)}},90);
+  try{try{await (MODS[r]?modPage(r):pages[r]())}finally{done=true;clearTimeout(skT)}}
   catch(e){
     if(seq!==routeSeq||e.status===401)return;
     app().innerHTML=header(r)+`<main class="wrap"><div class="empty-state mt40"><p>${esc(e.status!==undefined?(e.message||'Não foi possível carregar.'):'Não foi possível abrir esta página agora. Toque em tentar de novo.')}</p><button class="btn" data-retry>Tentar de novo</button></div></main>`+footer();
@@ -1826,7 +2006,7 @@ document.addEventListener('click',e=>{
   if(el=t.closest('[data-demoin]')){act(async()=>{applyMe(await POST('/api/admin/demo',{tipo:el.dataset.demoin}));toast('Modo demonstração aberto');go(isPro(S.acc)?'configurar-perfil':'meu-perfil')});return}
   if(el=t.closest('[data-demoexit]')){act(async()=>{applyMe(await POST('/api/demo/exit',{}));toast('De volta como administradora');go('admin')});return}
   if(el=t.closest('[data-democlear]')){act(async()=>{const r=await POST('/api/admin/demo/clear',{});toast(r.removed?'Contas de demonstração apagadas':'Não havia contas de demonstração');adminPage()});return}
-  if(el=t.closest('[data-reg]')){const [id,st]=el.dataset.reg.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{status:st});toast('Status atualizado: '+st);adminPage()});return}
+  if(el=t.closest('[data-reg]')){const [id,st]=el.dataset.reg.split(':');if(st==='recusado'||st==='suspenso'){askMotivo(id,st);return}act(async()=>{await PATCH('/api/admin/registrations/'+id,{status:st});toast('Status atualizado: '+st);adminPage()});return}
   if(el=t.closest('[data-regpay]')){const [id,st]=el.dataset.regpay.split(':');act(async()=>{await PATCH('/api/admin/registrations/'+id,{pay_status:st});toast('Pagamento atualizado');adminPage()});return}
   if(el=t.closest('[data-lst]')){const [id,st]=el.dataset.lst.split(':');act(async()=>{await PATCH('/api/admin/listings/'+id,{status:st});toast('Anúncio '+st);adminPage()});return}
   if(el=t.closest('[data-rev]')){const [id,st]=el.dataset.rev.split(':');act(async()=>{await PATCH('/api/admin/reviews/'+id,{status:st});toast('Avaliação '+st);adminPage()});return}
@@ -1868,7 +2048,7 @@ document.addEventListener('submit',e=>{
     const mod=f.dataset.mod,F=FORMS[mod],g=k=>{const x=$('#lf-'+k);return x?x.value.trim():''};
     const body={mod,title:g('title'),desc:g('desc'),cat:g('cat'),cidade:g('cidade'),uf:g('uf'),date:g('date'),end:g('end'),tags:g('tags')};
     (F.extra||[]).forEach(k=>body[k]=g(k));
-    act(async()=>{try{const r=await POST('/api/listings',body);closeSheet();toast(r.status==='aprovado'?'Publicado!':'Enviado para aprovação da equipe');if(CUR==='meu-perfil'||CUR==='network'||MODS[CUR])route()}catch(er){if(er.fields&&Object.keys(er.fields).length)openListingForm(mod,er.fields,body);else toast(er.message)}});
+    act(async()=>{try{const eid=f.dataset.edit,r=eid?await PUT('/api/listings/'+eid,body):await POST('/api/listings',body);closeSheet();toast(eid?(r.status==='pendente'?'Alterações enviadas para nova aprovação':'Anúncio atualizado'):r.status==='aprovado'?'Publicado!':'Enviado para aprovação da equipe');if(CUR==='meu-perfil'||CUR==='network'||MODS[CUR])route()}catch(er){if(er.fields&&Object.keys(er.fields).length)openListingForm(mod,er.fields,body,f.dataset.edit||'');else toast(er.message)}});
   }
 });
 addEventListener('hashchange',route);

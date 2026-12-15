@@ -442,3 +442,21 @@ Sem essas variáveis, a mensagem só aparece no log do servidor. Na tela *Agenda
 
 - Corrige "Rota não encontrada." no site da Vercel: `api/index.js` não carregava as rotas novas (`stats`, `waitlist`, `demo`). Agora as duas entradas (Vercel e servidor comum) carregam a mesma lista, e `test/rotas-entradas.test.js` falha se uma ficar diferente da outra.
 - Vercel: as rotinas (lembretes, pedido de avaliação, fila de espera) só rodam quando `/api/cron` é chamado. O plano grátis da Vercel chama 1 vez por dia (09:00). Para rodar a cada 10 min, agende uma chamada externa (por exemplo cron-job.org) para `https://SEU-SITE/api/cron` com o cabeçalho `Authorization: Bearer <CRON_SECRET>` e defina `CRON_SECRET` na Vercel.
+
+## v3.0.0
+
+- **Carregamento com skeleton em todas as páginas**: ao abrir qualquer tela (início, busca, perfil, agendamentos, mensagens, módulos, admin) aparece um esqueleto com o formato do conteúdo, que só surge se a página demorar mais de 90 ms. Respeita "reduzir movimento".
+
+Funções que estavam incompletas, agora prontas:
+- Conta: editar nome e telefone, trocar senha (os outros aparelhos saem da conta) e criar senha para quem entrou com conta social. Em Perfil → Configurações.
+- Agenda: remarcar horário (até 3 vezes, volta para confirmação da profissional) e "Adicionar à agenda" (arquivo .ics com lembrete de 1 dia antes).
+- Avaliações: a profissional responde, edita ou apaga a resposta; quem avaliou é avisada.
+- Anúncios: editar e pausar/reativar os próprios anúncios.
+- Denúncias: botão "Denunciar" em perfis, anúncios, publicações, perguntas, respostas, avaliações e mensagens. No painel, nova aba "Denúncias" (resolver, descartar ou remover o conteúdo).
+- Painel: exportar cadastros em planilha (CSV) e informar o motivo ao recusar ou suspender.
+- Notificações: "Limpar lidas". Compartilhar perfil (menu do celular ou copiar link).
+- Aplicativo: instalável (PWA), service worker e página "sem internet". Meta tags de compartilhamento.
+
+Design: acabamento premium na mesma paleta (profundidade em camadas, botões e abas refinados, entrada suave das telas, perfil público nas cores da marca em vez de preto e laranja).
+
+Técnico: migração `006` (SQLite e PostgreSQL), `routes/v3.js`, `test/v3.test.js`, `web/src/v3.js`, `web/src/v3.css`, `public/sw.js`, `public/offline.html`. O teste de ponta a ponta (`test/e2e.py`) agora cobre as funções novas.

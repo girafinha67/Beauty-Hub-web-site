@@ -159,7 +159,7 @@ R.post('/api/favorites/toggle', { auth: true }, async ctx => {
   if (!m) throw new HttpError(400, 'Item inválido.');
   const exists = m[1] === 'p'
     ? await D.one(`SELECT 1 FROM setups WHERE account_id=? AND done=1`, +m[2])
-    : await D.one(`SELECT 1 FROM listings WHERE id=? AND status='aprovado' AND hidden=0`, +m[2]);
+    : await D.one(`SELECT 1 FROM listings WHERE id=? AND status='aprovado' AND hidden=0 AND paused=0`, +m[2]);
   const had = await D.one('SELECT 1 FROM favorites WHERE account_id=? AND ref=?', ctx.account.id, ref);
   if (had) await D.run('DELETE FROM favorites WHERE account_id=? AND ref=?', ctx.account.id, ref);
   else if (!exists) throw new HttpError(404, 'Item não encontrado.');

@@ -13,7 +13,7 @@ const cfg = require('../lib/config');
 const TABLES = [['accounts', 'id'], ['identities', 'provider,sub'], ['plans', 'key'], ['sessions', 'token_hash'], ['reset_tokens', 'token_hash'], ['setups', 'account_id'], ['services', 'id'], ['photos', 'id'],
   ['registrations', 'id'], ['payments', 'id'], ['listings', 'id'], ['favorites', 'account_id,ref'], ['follows', 'account_id,pro_id'], ['interests', 'account_id,listing_id'],
   ['appointments', 'id'], ['reviews', 'id'], ['conversations', 'id'], ['messages', 'id'], ['notifications', 'id'], ['groups', 'id'], ['group_members', 'group_id,account_id'],
-  ['threads', 'id'], ['posts', 'id'], ['replies', 'id'], ['job_marks', 'key']];
+  ['threads', 'id'], ['posts', 'id'], ['replies', 'id'], ['waitlist', 'id'], ['profile_events', 'id'], ['reports', 'id'], ['job_marks', 'key']];
 const qi = n => '"' + n + '"'; // "desc" e "end" são palavras reservadas no PostgreSQL
 const log = (...a) => console.log(...a);
 const die = m => { throw new Error(m); };

@@ -66,7 +66,7 @@ function ctaBand(c){
 function secH(t,link){return `<div class="sec-h"><h2>${t}</h2>${link||''}</div>`}
 const tile=(k,desc)=>`<button class="mod" data-go="${k}"><span class="ico">${ic(MOD_ICON[k])}</span><h3>${MOD_NAME[k]}</h3><small>${desc}</small></button>`;
 const empty=t=>`<div class="empty-state">${t}</div>`;
-const loadingHTML=()=>`<div class="ap-empty"><p>Carregando…</p></div>`;
+const loadingHTML=()=>`<div role="status" aria-busy="true" aria-label="Carregando" class="sk-col" style="padding:8px 0">${sk('60%','18px')}${sk('100%','14px')}${sk('85%','14px')}</div>`;
 
 /* ===== Páginas de módulo ===== */
 /* ===== busca e filtros das páginas de módulo (cursos, eventos, lojas...), para qualquer tipo de conta ===== */

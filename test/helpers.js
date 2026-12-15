@@ -14,8 +14,8 @@ module.exports.boot = async () => {
       const r = await fetch(base + url, { method, headers: h, body: raw ? body : body ? JSON.stringify(body) : undefined });
       const sc = r.headers.getSetCookie();
       for (const c of sc) { const [k, v = ''] = c.split(';')[0].split('='); if (v) jar.set(k.trim(), v); else jar.delete(k.trim()); }
-      let j = null; try { j = await r.json(); } catch {}
-      return { status: r.status, body: j };
+      const text = Buffer.from(await r.arrayBuffer()).toString('utf8'); /* Buffer não descarta o BOM, ao contrário de r.text() */ let j = null; try { j = JSON.parse(text); } catch {}
+      return { status: r.status, body: j, text, headers: r.headers };
     };
     return { get: u => call('GET', u), post: (u, b) => call('POST', u, b || {}), put: (u, b) => call('PUT', u, b), patch: (u, b) => call('PATCH', u, b), del: u => call('DELETE', u), raw: (u, buf) => call('POST', u, buf, true) };
   };

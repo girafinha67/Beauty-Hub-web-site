@@ -2,7 +2,7 @@
 const { R, HttpError } = require('../lib/http');
 const V = require('../lib/validate');
 const D = require('../lib/domain');
-const { visibleListings } = require('./pros');
+const { visibleListings, NOT_SUSPENDED } = require('./pros');
 
 const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 const ATEND = ['Atacado e varejo', 'Atacado', 'Varejo'], ENVIO = ['Envio nacional', 'Envio regional', 'Retirada no local'];
@@ -49,7 +49,7 @@ R.get('/api/listings', { cache: 5000 }, async ctx => {
   const me = ctx.account ? ctx.account.id : 0;
   const limit = Math.min(Math.max(+ctx.query.limit || 500, 1), 500), offset = Math.max(+ctx.query.offset || 0, 0);
   const rows = await visibleListings('AND l.mod=? ORDER BY l.featured DESC, COALESCE(NULLIF(l.date,\'\'),\'9999\') , l.id DESC LIMIT ? OFFSET ?', mod, limit, offset);
-  const total = (await D.one(`SELECT COUNT(*) n FROM listings l WHERE l.status='aprovado' AND l.hidden=0 AND l.paused=0 AND l.mod=?`, mod)).n;
+  const total = (await D.one(`SELECT COUNT(*) n FROM listings l WHERE l.status='aprovado' AND l.hidden=0 AND l.paused=0 AND l.mod=? AND ${NOT_SUSPENDED}`, mod, D.now())).n;
   return { items: rows.map(l => D.listingJson(l, me)), total, offset, limit };
 });
 
@@ -131,8 +131,8 @@ R.get('/api/network', { cache: 5000 }, async ctx => {
   const meetups = (await visibleListings(`AND l.mod='network' AND COALESCE(NULLIF(l."end",''), l.date) >= ? ORDER BY l.date`, today)).map(l => D.listingJson(l, me));
   const groups = (await D.all(`SELECT g.id, g.name, (SELECT COUNT(*) FROM group_members m WHERE m.group_id=g.id) AS members FROM groups g ORDER BY members DESC, g.id DESC LIMIT 50`))
     .map(g => ({ id: 'g' + g.id, name: g.name, members: g.members }));
-  const threads = (await D.all(`SELECT t.*, ${authorName} AS "by", (SELECT COUNT(*) FROM replies r WHERE r.thread_id=t.id) AS n
-    FROM threads t JOIN accounts a ON a.id=t.author_id LEFT JOIN setups s ON s.account_id=a.id ORDER BY t.id DESC LIMIT 30`)).map(threadRow);
+  const threads = (await D.all(`SELECT t.*, ${authorName} AS "by", (SELECT COUNT(*) FROM replies r WHERE r.thread_id=t.id AND r.mod_hidden=0) AS n
+    FROM threads t JOIN accounts a ON a.id=t.author_id LEFT JOIN setups s ON s.account_id=a.id WHERE t.mod_hidden=0 ORDER BY t.id DESC LIMIT 30`)).map(threadRow);
   const pros = (await D.loadPros({ viewerId: me })).sort((a, b) => b.rating - a.rating || b.boost - a.boost).slice(0, 3).map(({ canReview, galeria, boost, ...p }) => p);
   return { meetups, groups, threads, pros };
 });
@@ -164,11 +164,11 @@ R.post('/api/threads', { auth: true }, async ctx => {
   const r = await D.run('INSERT INTO threads(author_id,question,tag,created_at) VALUES(?,?,?,?)', ctx.account.id, q, tag, D.now());
   return { id: 't' + Number(r.lastInsertRowid) };
 });
-const threadId = async s => { const m = String(s).match(/^t(\d+)$/); const t = m && await D.one('SELECT * FROM threads WHERE id=?', +m[1]); if (!t) throw new HttpError(404, 'Conversa não encontrada.'); return t; };
+const threadId = async s => { const m = String(s).match(/^t(\d+)$/); const t = m && await D.one('SELECT * FROM threads WHERE id=? AND mod_hidden=0', +m[1]); if (!t) throw new HttpError(404, 'Conversa não encontrada.'); return t; };
 R.get('/api/threads/:id', async ctx => {
   const t = await threadId(ctx.params.id);
   const by = (await D.one(`SELECT ${authorName} AS n FROM accounts a LEFT JOIN setups s ON s.account_id=a.id WHERE a.id=?`, t.author_id)).n;
-  const replies = await D.all(`SELECT r.id AS id, ${authorName} AS "by", r.body, r.created_at AS at FROM replies r JOIN accounts a ON a.id=r.author_id LEFT JOIN setups s ON s.account_id=a.id WHERE r.thread_id=? ORDER BY r.id LIMIT 200`, t.id);
+  const replies = await D.all(`SELECT r.id AS id, ${authorName} AS "by", r.body, r.created_at AS at FROM replies r JOIN accounts a ON a.id=r.author_id LEFT JOIN setups s ON s.account_id=a.id WHERE r.thread_id=? AND r.mod_hidden=0 ORDER BY r.id LIMIT 200`, t.id);
   return { id: 't' + t.id, q: t.question, by, at: t.created_at, tag: t.tag, replies };
 });
 R.post('/api/threads/:id/replies', { auth: true }, async ctx => {

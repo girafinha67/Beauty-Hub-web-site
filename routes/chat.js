@@ -17,8 +17,8 @@ R.get('/api/conversations', { auth: true }, async ctx => {
   return {
     items: (await Promise.all(rows.map(async c => {
       const other = await display(c.a_id === me ? c.b_id : c.a_id);
-      const last = await D.one('SELECT sender_id, body, created_at FROM messages WHERE conv_id=? ORDER BY id DESC LIMIT 1', c.id);
-      const unread = (await D.one('SELECT COUNT(*) n FROM messages WHERE conv_id=? AND sender_id<>? AND read_at IS NULL', c.id, me)).n;
+      const last = await D.one('SELECT sender_id, body, created_at FROM messages WHERE conv_id=? AND mod_hidden=0 ORDER BY id DESC LIMIT 1', c.id);
+      const unread = (await D.one('SELECT COUNT(*) n FROM messages WHERE conv_id=? AND sender_id<>? AND read_at IS NULL AND mod_hidden=0', c.id, me)).n;
       return { id: c.id, with: { id: other.id, name: other.name, photo: other.photo }, last: last ? { body: last.body, at: last.created_at, mine: last.sender_id === me } : null, unread };
     }))).filter(c => c.last)
   };
@@ -37,7 +37,7 @@ R.post('/api/conversations', { auth: true }, async ctx => {
 R.get('/api/conversations/:id/messages', { auth: true }, async ctx => {
   const me = ctx.account.id, c = await convFor(ctx.params.id, me), after = +ctx.query.after || 0;
   await D.run('UPDATE messages SET read_at=? WHERE conv_id=? AND sender_id<>? AND read_at IS NULL', D.now(), c.id, me);
-  const items = (await D.all('SELECT id, sender_id, body, created_at FROM messages WHERE conv_id=? AND id>? ORDER BY id LIMIT 200', c.id, after))
+  const items = (await D.all('SELECT id, sender_id, body, created_at FROM messages WHERE conv_id=? AND id>? AND mod_hidden=0 ORDER BY id LIMIT 200', c.id, after))
     .map(m => ({ id: m.id, mine: m.sender_id === me, body: m.body, at: m.created_at }));
   const other = await display(c.a_id === me ? c.b_id : c.a_id);
   return { items, with: { id: other.id, name: other.name, photo: other.photo } };

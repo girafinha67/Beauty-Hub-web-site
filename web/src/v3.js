@@ -44,6 +44,7 @@ function openSettings(){
    <div class="f"><label for="pw-n">Nova senha</label><input id="pw-n" type="password" autocomplete="new-password"><small class="hint">8 caracteres, com um número e um caractere especial.</small></div>
    <div class="f"><label for="pw-c">Repita a nova senha</label><input id="pw-c" type="password" autocomplete="new-password"></div>
    <div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">${hasPw?'Trocar senha':'Criar senha'}</button>${hasPw?'<small class="hint">Por segurança, os outros aparelhos conectados saem da conta.</small>':''}</form></section>
+  <section class="set-s"><h3>Moderação</h3><p class="note">Suas advertências, denúncias e contestações.</p><div class="row-actions"><button class="btn ghost" data-mod-me>${ic('flag')}Moderação e punições</button></div></section>
   <section class="set-s"><h3>Aplicativo</h3>
    ${STANDALONE()?'<p class="note">Você já está usando o HAS BEAUTY como aplicativo.</p>':INSTALL?'':IOS?'<p class="note">No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>':'<p class="note">Pelo menu do navegador, escolha “Instalar app” ou “Adicionar à tela inicial”.</p>'}
    <div class="row-actions">${STANDALONE()?'':`<button class="btn ghost" data-install ${INSTALL?'':'hidden'}>${ic('mobile')}Instalar o aplicativo</button>`}<button class="btn ghost" data-share="app">${ic('share')}Convidar uma amiga</button></div></section>
@@ -100,7 +101,7 @@ const REP_STATUS={aberta:'Aberta',resolvida:'Resolvida',descartada:'Descartada'}
 async function adminDenuncias(){
  const r=await GET('/api/admin/reports?status='+(A.rep||'aberta'));
  const f=['aberta','resolvida','descartada'];
- return `<p style="color:var(--muted);margin-top:0">Denúncias enviadas por usuárias. “Remover conteúdo” apaga ou oculta o item e avisa o responsável.</p>
+ return `<p class="note">A análise automática, as punições e as contestações ficam na aba <button class="linkbtn" data-atab="ia">Casos IA</button>.</p><p style="color:var(--muted);margin-top:0">Denúncias enviadas por usuárias. “Remover conteúdo” apaga ou oculta o item e avisa o responsável.</p>
  <div class="chips" style="margin-bottom:16px">${f.map(s=>`<button class="chip ${(A.rep||'aberta')===s?'on':''}" data-arep="${s}">${REP_STATUS[s]} (${r.counts[s]||0})</button>`).join('')}</div>
  <div class="stack">${r.items.length?r.items.map(i=>`<div class="panel rep"><div class="rep-h"><span class="status ${i.status==='aberta'?'':'ok'}">${REP_STATUS[i.status]}</span><b>${esc((MOTIVOS.find(m=>m[0]===i.motivo)||[])[1]||i.motivo)}</b><small>${ago(i.created_at)} · por ${esc(i.reporter.nome)}</small></div>
   <h3>${esc(i.alvo.label)}</h3>${i.alvo.resumo?`<p class="rep-s">${esc(i.alvo.resumo)}</p>`:''}${i.detalhe?`<p class="rep-d">“${esc(i.detalhe)}”</p>`:''}

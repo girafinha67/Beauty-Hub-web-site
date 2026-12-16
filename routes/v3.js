@@ -4,6 +4,8 @@ const { R, HttpError } = require('../lib/http');
 const S = require('../lib/security');
 const V = require('../lib/validate');
 const D = require('../lib/domain');
+const M = require('../lib/moderation');
+const Ev = require('../lib/moderation/evidence');
 
 /* ---------- conta: dados e senha ---------- */
 R.put('/api/me/account', { auth: true }, async ctx => {
@@ -124,11 +126,23 @@ R.post('/api/reports', { auth: true }, async ctx => {
   if (!t.existe) throw new HttpError(404, 'Esse conteúdo não existe mais.');
   if (t.owner === me.id) throw new HttpError(400, 'Você não pode denunciar o seu próprio conteúdo.');
   if (b.tipo === 'mensagem' && !t.parts.includes(me.id)) throw new HttpError(404, 'Esse conteúdo não existe mais.');
-  if (await D.one(`SELECT 1 FROM reports WHERE reporter_id=? AND tipo=? AND ref=? AND status='aberta'`, me.id, b.tipo, ref))
-    throw new HttpError(409, 'Você já denunciou isso. Nossa equipe vai analisar.');
-  const r = await D.run('INSERT INTO reports(reporter_id,tipo,ref,motivo,detalhe,status,created_at) VALUES(?,?,?,?,?,?,?)', me.id, b.tipo, ref, b.motivo, detalhe, 'aberta', D.now());
+  /* Trava por denunciante: toque duplo ou requisições simultâneas não duplicam. O caso de moderação nasce na mesma transação. */
+  const id = await D.tx(async () => {
+    await D.lock(me.id * 10 + 6);
+    if (await D.one(`SELECT 1 FROM reports WHERE reporter_id=? AND tipo=? AND ref=? AND status='aberta'`, me.id, b.tipo, ref))
+      throw new HttpError(409, 'Você já denunciou isso. Nossa equipe vai analisar.');
+    const snap = await Ev.capture(b.tipo, ref);
+    if (snap && await D.one(`SELECT 1 FROM mod_cases c JOIN mod_case_reports x ON x.case_id=c.id JOIN reports r ON r.id=x.report_id WHERE r.reporter_id=? AND r.motivo=? AND c.tipo=? AND c.ref=? AND c.content_hash=?`,
+      me.id, b.motivo, b.tipo, ref, Ev.contentHash(b.tipo, ref, snap)))
+      throw new HttpError(409, 'Essa denúncia já foi analisada. Se discorda do resultado, conteste em Meu perfil, Configurações, Moderação.');
+    const r = await D.run('INSERT INTO reports(reporter_id,tipo,ref,motivo,detalhe,status,created_at) VALUES(?,?,?,?,?,?,?)', me.id, b.tipo, ref, b.motivo, detalhe, 'aberta', D.now());
+    const rid = Number(r.lastInsertRowid);
+    await M.attach({ id: rid, reporter_id: me.id, tipo: b.tipo, ref, motivo: b.motivo }, t.owner);
+    return rid;
+  });
   for (const a of await D.all(`SELECT id FROM accounts WHERE role='admin'`)) await D.notify(a.id, 'admin', `Nova denúncia (${b.motivo}): ${t.label}.`, 'admin');
-  return { ok: true, id: Number(r.lastInsertRowid) };
+  if (process.env.VERCEL) await M.processQueue(1); else M.kick(); // em função sem servidor nada roda depois da resposta
+  return { ok: true, id };
 });
 
 const A = { admin: true };
@@ -196,6 +210,7 @@ R.patch('/api/admin/reports/:id', A, async ctx => {
     await D.run(`UPDATE reports SET status='resolvida', handled_by=?, handled_at=? WHERE tipo=? AND ref=? AND status='aberta'`, ctx.account.id, D.now(), rep.tipo, rep.ref);
   }
   await D.run('UPDATE reports SET status=?, handled_by=?, handled_at=? WHERE id=?', status, status === 'aberta' ? null : ctx.account.id, status === 'aberta' ? null : D.now(), rep.id);
+  await M.syncLegacy(rep, status, ctx.account.id);
   return { ok: true, status };
 });
 

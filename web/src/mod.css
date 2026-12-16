@@ -1,0 +1,13 @@
+.mod-item{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.mod-item p,.mod-usage p,.mod-case p{margin:0;overflow-wrap:anywhere}
+.mod-me h3,.mod-case h3{margin:6px 0 0;font-size:18px}
+.mod-warn{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;border:1px solid var(--wine);background:var(--soft);color:var(--plum)}
+.mod-ap{font-size:14px;color:var(--muted)}
+.mod-ev{margin:0;padding:14px 16px;border-left:3px solid var(--wine);background:var(--bg);border-radius:0 12px 12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.mod-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.mod-bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0}
+.mod-bar i{display:block;height:100%;background:var(--wine)}
+.mod-alert{color:var(--wine);font-weight:500;margin-top:8px!important}
+.mod-rule{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:0;min-width:0}
+.mod-rule label,.mod-rule input,.mod-rule textarea,.mod-rule select{display:block;width:100%}
+.mod-case [hidden],.mod-case .ck[hidden]{display:none!important}

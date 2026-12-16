@@ -1,6 +1,6 @@
-/* HAS BEAUTY v3.0.0: guarda o "esqueleto" do app para abrir mais rápido e mostra uma página amigável sem internet.
+/* HAS BEAUTY v3.1.0: guarda o "esqueleto" do app para abrir mais rápido e mostra uma página amigável sem internet.
    Nunca guarda nada de /api (dados pessoais ficam sempre no servidor). */
-const V = 'bh-v3.0.0', SHELL = ['/offline.html', '/favicon.svg', '/icon-192.png'];
+const V = 'bh-v3.1.0', SHELL = ['/offline.html', '/favicon.svg', '/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bh-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));

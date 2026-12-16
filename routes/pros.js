@@ -16,8 +16,10 @@ const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Num
 const strip = p => { const { canReview, galeria, boost, ...o } = p; return o; };
 const proId = s => { const m = String(s).match(/^p(\d+)$/); if (!m) throw new HttpError(404, 'Profissional não encontrada.'); return +m[1]; };
 
+/* o "?" é o instante atual (ISO) */
+const NOT_SUSPENDED = `NOT EXISTS(SELECT 1 FROM mod_sanctions ms WHERE ms.account_id=l.owner_id AND ms.revoked_at='' AND (ms.kind='banimento' OR (ms.kind='suspensao' AND ms.ends_at>?)))`;
 async function visibleListings(extra = '', ...params) {
-  return await D.all(`${D.LISTING_SQL} WHERE l.status='aprovado' AND l.hidden=0 AND l.paused=0 AND a.email NOT LIKE '%@demo.hasbeauty.invalid' ${extra}`, ...params);
+  return await D.all(`${D.LISTING_SQL} WHERE l.status='aprovado' AND l.hidden=0 AND l.paused=0 AND a.email NOT LIKE '%@demo.hasbeauty.invalid' AND ${NOT_SUSPENDED} ${extra}`, D.now(), ...params);
 }
 
 R.get('/api/pros', { cache: 5000 }, async ctx => {
@@ -75,7 +77,7 @@ R.get('/api/pros/:id', { cache: 5000 }, async ctx => {
   const okSvc = new Set(p.services.map(s => s.id)); // só liga a serviços que a cliente consegue agendar hoje
   const reviews = p.canReview ? (await D.all(`SELECT r.id, r.nota, r.texto, r.created_at, r.reply_text, r.reply_at, a.nome FROM reviews r JOIN accounts a ON a.id=r.author_id
       WHERE r.pro_id=? AND r.status='aprovada' ORDER BY r.id DESC LIMIT 20`, id)).map(r => ({ id: r.id, nota: r.nota, texto: r.texto, at: r.created_at, autor: r.nome.split(' ')[0], reply: r.reply_text ? { texto: r.reply_text, at: r.reply_at } : null })) : [];
-  const posts = await D.all('SELECT id, texto, photo, created_at AS at FROM posts WHERE account_id=? ORDER BY id DESC LIMIT 30', id);
+  const posts = await D.all('SELECT id, texto, photo, created_at AS at FROM posts WHERE account_id=? AND mod_hidden=0 ORDER BY id DESC LIMIT 30', id);
   const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   if (p.canReview) (await D.all(`SELECT nota, COUNT(*) n FROM reviews WHERE pro_id=? AND status='aprovada' GROUP BY nota`, id)).forEach(r => { dist[r.nota] = r.n; });
   const followers = Number((await D.one('SELECT COUNT(*) AS n FROM follows WHERE pro_id=?', id)).n);
@@ -107,4 +109,4 @@ R.get('/api/favorites', { auth: true }, async ctx => {
   };
 });
 
-module.exports = { visibleListings };
+module.exports = { visibleListings, NOT_SUSPENDED };

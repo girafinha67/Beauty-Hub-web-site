@@ -24,6 +24,13 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         sync: false
+      # Moderação por IA (preencha no painel da Render; nunca escreva os valores aqui)
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: MOD_EVIDENCE_SECRET
+        sync: false
       # --- PostgreSQL (etapa 3, opcional): só defina DATABASE_URL depois de seguir o roteiro "Migrar para PostgreSQL" do LEIAME.
       # - key: DATABASE_URL        # use a URL INTERNA do PostgreSQL da Render (mesma região do serviço)
       #   sync: false

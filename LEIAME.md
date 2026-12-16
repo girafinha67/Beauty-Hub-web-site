@@ -460,3 +460,23 @@ Funções que estavam incompletas, agora prontas:
 Design: acabamento premium na mesma paleta (profundidade em camadas, botões e abas refinados, entrada suave das telas, perfil público nas cores da marca em vez de preto e laranja).
 
 Técnico: migração `006` (SQLite e PostgreSQL), `routes/v3.js`, `test/v3.test.js`, `web/src/v3.js`, `web/src/v3.css`, `public/sw.js`, `public/offline.html`. O teste de ponta a ponta (`test/e2e.py`) agora cobre as funções novas.
+
+## v3.1.0 — Moderação automática por IA (Cloudflare Workers AI)
+
+**Fluxo:** denúncia → cópia da prova capturada e assinada pelo servidor → fila → IA recomenda (APPROVED, REJECTED, REPORTER_ABUSE, NEEDS_REVIEW) → regras no código decidem se aplica sozinho ou manda para revisão.
+
+**Sempre vão para uma pessoa:** violação grave, suspensão acima do limite automático (padrão 3 dias), banimento, suspeita de má-fé, confiança baixa, imagem, perfil inteiro, conteúdo alterado ou apagado, tentativa de dar ordens à IA, conta administradora. Denúncia rejeitada não pune quem denunciou.
+
+**Telas:** Configurações → Moderação e punições (usuária); Painel → Casos IA (casos, contestações, regras, consumo).
+
+**Configurar:**
+1. No painel da Cloudflare, abra Workers AI → Use REST API: copie o Account ID e crie o token pelo modelo "Workers AI" (permissões Read e Edit).
+2. No servidor, defina `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN`. Defina `MOD_EVIDENCE_SECRET` (texto longo aleatório) antes do primeiro caso e não troque depois.
+3. PostgreSQL: rode as migrações (`007_moderacao_ia`).
+4. Reinicie e faça uma denúncia de teste; confira o consumo em Painel → Casos IA.
+
+**Franquia:** o plano gratuito dá 10.000 Neurons por dia (zera às 00:00 UTC, 21h em Fortaleza), dividida com qualquer outro uso de Workers AI na conta. O app para em `CF_AI_DAILY_NEURONS` (padrão 9000; cerca de 80 casos, estimativa).
+
+**Limites:** imagens não são analisadas; quem denuncia não anexa arquivos; na Vercel a fila roda na própria denúncia e no cron diário; "Remover conteúdo" na aba Denúncias continua apagando de vez; retirar uma punição não restaura o conteúdo oculto (aceitar a contestação restaura).
+
+**Testes:** `node --test test/moderacao.test.js` e `python3 test/e2e_moderacao.py` (usam um simulador local da Workers AI).

@@ -2,13 +2,14 @@
 const A={tab:'visao',reg:'todos'};
 const statusPill=s=>`<span class="status ${s==='aprovado'||s==='aprovada'||s==='pago'||s==='isento'?'ok':s==='pendente'||s==='aguardando'?'':'bad'}">${esc(s[0].toUpperCase()+s.slice(1))}</span>`;
 async function adminPage(){
-  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['den','Denúncias'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
+  const tabs=[['visao','Visão geral'],['cad','Cadastros'],['cont','Conteúdo'],['den','Denúncias'],['ia','Casos IA'],['planos','Planos'],['mod','Moderação'],['demo','Demonstração']];
   let body='',pend=0;
   const ov=await GET('/api/admin/overview');pend=ov.pending+ov.listingsPending;
   if(A.tab==='visao'){
     body=`<div class="stats"><div class="stat"><b>${ov.accounts}</b><small>Contas criadas</small></div><div class="stat"><b>${ov.regs}</b><small>Cadastros de divulgação</small></div><div class="stat"><b>${ov.pending}</b><small>Cadastros aguardando análise</small></div><div class="stat"><b>${ov.listingsPending}</b><small>Anúncios aguardando aprovação</small></div><div class="stat"><b>${ov.active}</b><small>Perfis com plano ativo</small></div><div class="stat"><b>${BRL(ov.revenue)}</b><small>Receita mensal dos planos pagos</small></div></div>`;
   }
   if(A.tab==='den')body=await adminDenuncias();
+  if(A.tab==='ia')body=await adminModeracao();
   if(A.tab==='cad'){
     const list=(await GET('/api/admin/registrations?status='+A.reg)).items;
     body=`<div class="row-actions" style="margin-bottom:14px"><a class="btn sm ghost" href="/api/admin/export/registrations.csv" download>${ic('download')}Exportar cadastros (planilha)</a></div><div class="chips" style="margin-bottom:16px">${['todos','pendente','aprovado','recusado','suspenso'].map(s=>`<button class="chip ${A.reg===s?'on':''}" data-areg="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>

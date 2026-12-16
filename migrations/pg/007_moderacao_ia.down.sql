@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS mod_usage;
+DROP TABLE IF EXISTS mod_settings;
+DROP TABLE IF EXISTS mod_appeals;
+DROP TABLE IF EXISTS mod_sanctions;
+DROP TABLE IF EXISTS mod_events;
+DROP TABLE IF EXISTS mod_case_reports;
+DROP TABLE IF EXISTS mod_cases;
+ALTER TABLE posts DROP COLUMN IF EXISTS mod_hidden;
+ALTER TABLE threads DROP COLUMN IF EXISTS mod_hidden;
+ALTER TABLE replies DROP COLUMN IF EXISTS mod_hidden;
+ALTER TABLE messages DROP COLUMN IF EXISTS mod_hidden;
